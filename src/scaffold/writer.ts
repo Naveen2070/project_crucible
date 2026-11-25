@@ -118,6 +118,14 @@ export async function writeFiles(
     cwd?: string;
     hashes?: Manifest;
     source?: { root: string };
+    /**
+     * Pristine upstream render to record as the manifest BASE, when it differs from what is written
+     * (e.g. `upgrade` writing a 3-way merge result). Without it the written text becomes the base,
+     * which would silently fold user edits into BASE. When set, `content` is written verbatim
+     * (already-formatted merge output) and `contentHash` tracks the base, so the file reads as
+     * user-edited rather than clean.
+     */
+    baseContent?: Record<string, string>;
   } = {},
 ): Promise<WriteResult> {
   const cwd = opts.cwd || process.cwd();
@@ -173,21 +181,25 @@ export async function writeFiles(
       }
 
       // Format content with Prettier if possible
+      const baseOverride = opts.baseContent?.[filename];
       let formattedContent = content;
-      try {
-        formattedContent = await prettier.format(content, {
-          ...prettierConfig,
-          filepath: outPath,
-        });
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        if (!opts.quiet)
-          console.warn(
-            ansis.yellow(`⚠  Could not format ${hashKey} with Prettier: ${errorMessage}`),
-          );
+      if (baseOverride === undefined) {
+        try {
+          formattedContent = await prettier.format(content, {
+            ...prettierConfig,
+            filepath: outPath,
+          });
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          if (!opts.quiet)
+            console.warn(
+              ansis.yellow(`⚠  Could not format ${hashKey} with Prettier: ${errorMessage}`),
+            );
+        }
       }
 
-      const newHash = hashContent(formattedContent);
+      // Hash tracks the BASE (what upstream generated), so a merged file reads as user-edited.
+      const newHash = hashContent(baseOverride ?? formattedContent);
 
       if ((await pathExists(outPath)) && !opts.force) {
         const currentContent = await readFile(outPath, 'utf-8');
@@ -218,7 +230,7 @@ export async function writeFiles(
       manifest.files[hashKey] = {
         contentHash: newHash,
         generatedAt: now,
-        baseContent: formattedContent,
+        baseContent: baseOverride ?? formattedContent,
         source: opts.source
           ? { root: opts.source.root, templatePath: hashKey }
           : manifest.files[hashKey]?.source,

@@ -57,10 +57,22 @@ const writeConfig = (extra: Record<string, unknown> = {}) =>
   });
 
 const add = (components: string[], opts: Record<string, unknown> = {}) =>
-  runAdd(components, { cwd: TEST_DIR, config: 'crucible.config.json', quiet: true, yes: true, ...opts });
+  runAdd(components, {
+    cwd: TEST_DIR,
+    config: 'crucible.config.json',
+    quiet: true,
+    yes: true,
+    ...opts,
+  });
 
 const upgrade = (components: string[], opts: Record<string, unknown> = {}) =>
-  runUpgrade(components, { cwd: TEST_DIR, config: 'crucible.config.json', yes: true, quiet: true, ...opts });
+  runUpgrade(components, {
+    cwd: TEST_DIR,
+    config: 'crucible.config.json',
+    yes: true,
+    quiet: true,
+    ...opts,
+  });
 
 const manifestPath = () => path.join(TEST_DIR, '.crucible', 'manifest.json');
 const buttonMain = () => path.join(TEST_DIR, OUT, 'Button', 'Button.tsx');
@@ -169,6 +181,36 @@ describe('runUpgrade', () => {
     expect(process.exitCode).toBeUndefined();
   });
 
+  it('after a clean merge, baseContent is THEIRS (not the merged text) and a re-run keeps user edits', async () => {
+    const { real, idxB } = await seedDiverged('non-overlapping');
+    await upgrade(['Button']);
+
+    const key = 'Button/Button.tsx';
+    const manifest = await readJson(manifestPath());
+    expect(manifest.files[key].baseContent).toBe(real);
+
+    const merged = await readFile(buttonMain(), 'utf-8');
+    expect(merged.split('\n')[idxB]).toContain('/* mine */');
+
+    // Second run: disk is user-edited relative to the new base, so it must be left alone.
+    await upgrade(['Button']);
+    expect(await readFile(buttonMain(), 'utf-8')).toBe(merged);
+  });
+
+  it('after a conflict-marker write, baseContent is THEIRS and a re-run does not clobber the file', async () => {
+    const { real } = await seedDiverged('conflicting');
+    await upgrade(['Button'], { yes: true });
+
+    const key = 'Button/Button.tsx';
+    const manifest = await readJson(manifestPath());
+    expect(manifest.files[key].baseContent).toBe(real);
+
+    const written = await readFile(buttonMain(), 'utf-8');
+    process.exitCode = undefined;
+    await upgrade(['Button'], { yes: true });
+    expect(await readFile(buttonMain(), 'utf-8')).toBe(written);
+  });
+
   it('diverged, conflicting edits with --yes: writes markers, exit 1', async () => {
     await seedDiverged('conflicting');
     await upgrade(['Button'], { yes: true });
@@ -220,7 +262,10 @@ describe('runUpgrade', () => {
     const backupsDir = path.join(TEST_DIR, '.crucible', 'backups');
     const runs = await readdir(backupsDir);
     expect(runs.length).toBeGreaterThanOrEqual(1);
-    const backedUp = await readFile(path.join(backupsDir, runs[0], 'Button', 'Button.tsx'), 'utf-8');
+    const backedUp = await readFile(
+      path.join(backupsDir, runs[0], 'Button', 'Button.tsx'),
+      'utf-8',
+    );
     expect(backedUp).toBe(staleDisk);
   });
 
@@ -228,7 +273,11 @@ describe('runUpgrade', () => {
     await writeConfig();
     await add(['Button']);
     const manifest = await readJson(manifestPath());
-    manifest.files['GhostComp/Ghost.tsx'] = { contentHash: 'x', generatedAt: 'now', baseContent: 'x' };
+    manifest.files['GhostComp/Ghost.tsx'] = {
+      contentHash: 'x',
+      generatedAt: 'now',
+      baseContent: 'x',
+    };
     await writeJson(manifestPath(), manifest);
 
     await upgrade([]);

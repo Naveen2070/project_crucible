@@ -115,6 +115,8 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
     if (f.state === 'clean' || f.state === 'orphaned') continue;
 
     let finalText: string | undefined;
+    // Set when finalText is a merge result: BASE must stay the pristine upstream render.
+    let mergedWrite = false;
 
     if (f.state === 'upstream-updated' || f.state === 'new') {
       finalText = f.theirs;
@@ -130,8 +132,10 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
         const merged = mergeThreeWay(f.base ?? '', f.theirs ?? '', f.ours ?? '');
         if (merged.clean) {
           finalText = merged.text;
+          mergedWrite = true;
         } else if (opts.yes || !process.stdout.isTTY) {
           finalText = merged.text; // written with <<<<<<< markers; caller must resolve by hand
+          mergedWrite = true;
           unresolvedConflicts++;
         } else {
           const choice = await select({
@@ -147,6 +151,7 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
           if (choice === 'theirs') finalText = f.theirs;
           else {
             finalText = merged.text;
+            mergedWrite = true;
             unresolvedConflicts++;
           }
         }
@@ -166,6 +171,7 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
       force: true,
       quiet: true,
       hashes: manifest,
+      baseContent: mergedWrite ? { [filename]: f.theirs ?? '' } : undefined,
     });
     wrote++;
     if (!opts.quiet) console.log(ansis.green(`✓  ${f.hashKey}`));
