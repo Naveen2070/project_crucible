@@ -12,27 +12,27 @@
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",
-    "vue": "^3.5.46"
+    "vue": "^3.5.47"
   },
   "devDependencies": {
-    "@chromatic-com/storybook": "^5.6.0",
-    "@storybook/addon-a11y": "^10.6.8",
-    "@storybook/addon-docs": "^10.6.8",
-    "@storybook/addon-mcp": "^10.6.8",
-    "@storybook/addon-onboarding": "^10.6.8",
-    "@storybook/addon-vitest": "^10.6.8",
-    "@storybook/vue3-vite": "^10.6.8",
-    "@types/node": "^26.6.6",
-    "@vitejs/plugin-vue": "^6.0.11",
-    "@vitest/browser-playwright": "^5.1.1",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@chromatic-com/storybook": "^5.6.1",
+    "@storybook/addon-a11y": "^10.6.10",
+    "@storybook/addon-docs": "^10.6.10",
+    "@storybook/addon-mcp": "^10.6.10",
+    "@storybook/addon-onboarding": "^10.6.10",
+    "@storybook/addon-vitest": "^10.6.10",
+    "@storybook/vue3-vite": "^10.6.10",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vue/tsconfig": "^0.9.1",
-    "eslint-plugin-storybook": "^10.6.8",
-    "playwright": "^1.65.1",
-    "storybook": "^10.6.8",
+    "eslint-plugin-storybook": "^10.6.10",
+    "playwright": "^1.66.0",
+    "storybook": "^10.6.10",
     "typescript": "~6.0.3",
-    "vite": "^8.3.8",
-    "vue-tsc": "^3.3.14"
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.2"
   },
   "overrides": {
     "esbuild": "0.28.1"
