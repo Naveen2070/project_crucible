@@ -1,12 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Progress snapshots > angular css mode snapshot (monolithic) 1`] = `
-"import { Component, Input } from '@angular/core';
+"import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-progress',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './progress.component.html',
   styleUrls: ['./progress.component.css'],

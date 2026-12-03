@@ -316,12 +316,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   <ng-content></ng-content>
 </button>
 ",
-  "button.component.ts": "import { Component, Input } from '@angular/core';
+  "button.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-button',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './button.component.html',
   styleUrls: ['./button.component.css'],
@@ -687,12 +688,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </footer>
 </div>
 ",
-  "card.component.ts": "import { Component, Input } from '@angular/core';
+  "card.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.css'],
@@ -1044,8 +1046,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class.Dialog--confirm]="variant === 'confirm'"
       role="dialog" 
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -1053,9 +1056,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="dialog-title">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="dialog-description">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="dialog-description" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button type="button" class="dialog-close" (click)="onClose()" aria-label="Close Dialog">
           <ng-content select="[dialog-close]">&times;</ng-content>
         </button>
@@ -1073,10 +1074,24 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </div>
 }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 let uid = 0;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -1085,7 +1100,11 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private previouslyFocused: HTMLElement | null = null;
+  private previousOverflow = '';
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -1105,6 +1124,70 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    if (this.isOpen) this.activate();
+    else this.deactivate();
+  }
+
+  ngOnDestroy() {
+    this.deactivate();
+  }
+
+  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.isOpen) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.dialogEl();
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dialogEl(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
+  }
+
+  private activate() {
+    this.previouslyFocused = document.activeElement as HTMLElement | null;
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Wait for the @if block to render before moving focus into it.
+    queueMicrotask(() => {
+      const dialog = this.dialogEl();
+      if (!dialog) return;
+      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
+    });
+  }
+
+  private deactivate() {
+    if (this.previouslyFocused === null) return;
+    document.body.style.overflow = this.previousOverflow;
+    this.previouslyFocused.focus?.({ preventScroll: true });
+    this.previouslyFocused = null;
   }
 }
 ",
@@ -4392,12 +4475,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 ",
-  "button.component.ts": "import { Component, Input } from '@angular/core';
+  "button.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-button',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './button.component.html',
   styleUrls: ['./button.component.css'],
@@ -4776,12 +4860,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   padding: var(--card-content-padding);
 }
 ",
-  "card.component.ts": "import { Component, Input } from '@angular/core';
+  "card.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.css'],
@@ -5028,8 +5113,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class.Dialog--confirm]="variant === 'confirm'"
       role="dialog" 
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -5037,9 +5123,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="dialog-title">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="dialog-description">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="dialog-description" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button type="button" class="dialog-close" (click)="onClose()" aria-label="Close Dialog">
           <ng-content select="[dialog-close]">&times;</ng-content>
         </button>
@@ -5162,10 +5246,24 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 let uid = 0;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -5174,7 +5272,11 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private previouslyFocused: HTMLElement | null = null;
+  private previousOverflow = '';
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -5194,6 +5296,70 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    if (this.isOpen) this.activate();
+    else this.deactivate();
+  }
+
+  ngOnDestroy() {
+    this.deactivate();
+  }
+
+  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.isOpen) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.dialogEl();
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dialogEl(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
+  }
+
+  private activate() {
+    this.previouslyFocused = document.activeElement as HTMLElement | null;
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Wait for the @if block to render before moving focus into it.
+    queueMicrotask(() => {
+      const dialog = this.dialogEl();
+      if (!dialog) return;
+      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
+    });
+  }
+
+  private deactivate() {
+    if (this.previouslyFocused === null) return;
+    document.body.style.overflow = this.previousOverflow;
+    this.previouslyFocused.focus?.({ preventScroll: true });
+    this.previouslyFocused = null;
   }
 }
 ",
@@ -11816,12 +11982,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   <ng-content></ng-content>
 </button>
 ",
-  "button.component.ts": "import { Component, Input } from '@angular/core';
+  "button.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-button',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './button.component.html',
   styleUrls: ['./button.component.css'],
@@ -12187,12 +12354,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </footer>
 </div>
 ",
-  "card.component.ts": "import { Component, Input } from '@angular/core';
+  "card.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.css'],
@@ -12544,8 +12712,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class.Dialog--confirm]="variant === 'confirm'"
       role="dialog" 
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -12553,9 +12722,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="dialog-title">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="dialog-description">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="dialog-description" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button type="button" class="dialog-close" (click)="onClose()" aria-label="Close Dialog">
           <ng-content select="[dialog-close]">&times;</ng-content>
         </button>
@@ -12573,10 +12740,24 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </div>
 }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 let uid = 0;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -12585,7 +12766,11 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private previouslyFocused: HTMLElement | null = null;
+  private previousOverflow = '';
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -12605,6 +12790,70 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    if (this.isOpen) this.activate();
+    else this.deactivate();
+  }
+
+  ngOnDestroy() {
+    this.deactivate();
+  }
+
+  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.isOpen) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.dialogEl();
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dialogEl(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
+  }
+
+  private activate() {
+    this.previouslyFocused = document.activeElement as HTMLElement | null;
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Wait for the @if block to render before moving focus into it.
+    queueMicrotask(() => {
+      const dialog = this.dialogEl();
+      if (!dialog) return;
+      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
+    });
+  }
+
+  private deactivate() {
+    if (this.previouslyFocused === null) return;
+    document.body.style.overflow = this.previousOverflow;
+    this.previouslyFocused.focus?.({ preventScroll: true });
+    this.previouslyFocused = null;
   }
 }
 ",
@@ -15892,12 +16141,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 ",
-  "button.component.ts": "import { Component, Input } from '@angular/core';
+  "button.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-button',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './button.component.html',
   styleUrls: ['./button.component.css'],
@@ -16276,12 +16526,13 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   padding: var(--card-content-padding);
 }
 ",
-  "card.component.ts": "import { Component, Input } from '@angular/core';
+  "card.component.ts": "import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './card.component.html',
   styleUrls: ['./card.component.css'],
@@ -16528,8 +16779,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class.Dialog--confirm]="variant === 'confirm'"
       role="dialog" 
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -16537,9 +16789,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="dialog-title">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="dialog-description">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="dialog-description" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button type="button" class="dialog-close" (click)="onClose()" aria-label="Close Dialog">
           <ng-content select="[dialog-close]">&times;</ng-content>
         </button>
@@ -16662,10 +16912,24 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 let uid = 0;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -16674,7 +16938,11 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private previouslyFocused: HTMLElement | null = null;
+  private previousOverflow = '';
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -16694,6 +16962,70 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    if (this.isOpen) this.activate();
+    else this.deactivate();
+  }
+
+  ngOnDestroy() {
+    this.deactivate();
+  }
+
+  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.isOpen) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.dialogEl();
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dialogEl(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
+  }
+
+  private activate() {
+    this.previouslyFocused = document.activeElement as HTMLElement | null;
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Wait for the @if block to render before moving focus into it.
+    queueMicrotask(() => {
+      const dialog = this.dialogEl();
+      if (!dialog) return;
+      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
+    });
+  }
+
+  private deactivate() {
+    if (this.previouslyFocused === null) return;
+    document.body.style.overflow = this.previousOverflow;
+    this.previouslyFocused.focus?.({ preventScroll: true });
+    this.previouslyFocused = null;
   }
 }
 ",
@@ -23882,7 +24214,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
+  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
 import { FocusTrap } from 'focus-trap-react';
 import styles from './Dialog.module.css';
 export type DialogVariant = 'default' | 'confirm';
@@ -23903,6 +24235,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -23925,6 +24259,7 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -23952,7 +24287,7 @@ export const DialogRoot = ({
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
       <FocusTrap>
         {children as React.ReactElement}
       </FocusTrap>
@@ -23970,14 +24305,14 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription } = useDialogContext();
   return (
     <div
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -23997,7 +24332,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
@@ -28784,7 +29123,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
+  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
 import { FocusTrap } from 'focus-trap-react';
 import styles from './Dialog.module.scss';
 export type DialogVariant = 'default' | 'confirm';
@@ -28805,6 +29144,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -28827,6 +29168,7 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -28854,7 +29196,7 @@ export const DialogRoot = ({
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
       <FocusTrap>
         {children as React.ReactElement}
       </FocusTrap>
@@ -28872,14 +29214,14 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription } = useDialogContext();
   return (
     <div
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -28899,7 +29241,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
@@ -36671,7 +37017,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
+  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
 import { FocusTrap } from 'focus-trap-react';
 import styles from './Dialog.module.css';
 export type DialogVariant = 'default' | 'confirm';
@@ -36692,6 +37038,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -36714,6 +37062,7 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -36741,7 +37090,7 @@ export const DialogRoot = ({
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
       <FocusTrap>
         {children as React.ReactElement}
       </FocusTrap>
@@ -36759,14 +37108,14 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription } = useDialogContext();
   return (
     <div
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -36786,7 +37135,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
@@ -41573,7 +41926,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
+  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
 import { FocusTrap } from 'focus-trap-react';
 import styles from './Dialog.module.scss';
 export type DialogVariant = 'default' | 'confirm';
@@ -41594,6 +41947,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -41616,6 +41971,7 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -41643,7 +41999,7 @@ export const DialogRoot = ({
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
       <FocusTrap>
         {children as React.ReactElement}
       </FocusTrap>
@@ -41661,14 +42017,14 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription } = useDialogContext();
   return (
     <div
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -41688,7 +42044,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
@@ -49299,7 +49659,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: minimal > StyleSystem: css > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -49319,10 +49679,72 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits(['close']);
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
 
 const onClose = () => {
   emit('close');
 };
+
+const dialogRef = ref<HTMLElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+let previousOverflow = '';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open.
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    onClose();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const dialog = dialogRef.value;
+  if (!dialog) return;
+  const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+  if (focusables.length === 0) {
+    event.preventDefault();
+    dialog.focus();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || active === dialog)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+};
+
+const release = () => {
+  document.removeEventListener('keydown', onKeydown);
+  if (previouslyFocused === null) return;
+  document.body.style.overflow = previousOverflow;
+  previouslyFocused.focus?.({ preventScroll: true });
+  previouslyFocused = null;
+};
+
+watch(
+  () => props.isOpen,
+  async (open) => {
+    if (!open) return release();
+    previouslyFocused = document.activeElement as HTMLElement | null;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeydown);
+    await nextTick();
+    const dialog = dialogRef.value;
+    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus({ preventScroll: true });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(release);
 
 const dialogClasses = computed(() => [
   'Dialog',
@@ -49338,14 +49760,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
   <slot name="overlay" :close="onClose" :isOpen="isOpen">
     <div v-if="isOpen" class="dialog-overlay" @click="onClose">
       <slot name="content">
-        <div :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
           <slot name="header">
             <header class="dialog-header">
               <slot name="title">
                 <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
               </slot>
               <slot name="description">
-                <p :id="descriptionId" class="dialog-description">
+                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
                   <slot name="description-content" />
                 </p>
               </slot>
@@ -61337,7 +61759,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: soft > StyleSystem: css > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -61357,10 +61779,72 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits(['close']);
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
 
 const onClose = () => {
   emit('close');
 };
+
+const dialogRef = ref<HTMLElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+let previousOverflow = '';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+// Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open.
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    event.stopPropagation();
+    onClose();
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const dialog = dialogRef.value;
+  if (!dialog) return;
+  const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+  if (focusables.length === 0) {
+    event.preventDefault();
+    dialog.focus();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || active === dialog)) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+};
+
+const release = () => {
+  document.removeEventListener('keydown', onKeydown);
+  if (previouslyFocused === null) return;
+  document.body.style.overflow = previousOverflow;
+  previouslyFocused.focus?.({ preventScroll: true });
+  previouslyFocused = null;
+};
+
+watch(
+  () => props.isOpen,
+  async (open) => {
+    if (!open) return release();
+    previouslyFocused = document.activeElement as HTMLElement | null;
+    previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeydown);
+    await nextTick();
+    const dialog = dialogRef.value;
+    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus({ preventScroll: true });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(release);
 
 const dialogClasses = computed(() => [
   'Dialog',
@@ -61376,14 +61860,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
   <slot name="overlay" :close="onClose" :isOpen="isOpen">
     <div v-if="isOpen" class="dialog-overlay" @click="onClose">
       <slot name="content">
-        <div :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
           <slot name="header">
             <header class="dialog-header">
               <slot name="title">
                 <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
               </slot>
               <slot name="description">
-                <p :id="descriptionId" class="dialog-description">
+                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
                   <slot name="description-content" />
                 </p>
               </slot>

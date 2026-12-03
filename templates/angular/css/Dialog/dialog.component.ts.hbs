@@ -1,7 +1,21 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  HostListener,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 let uid = 0;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -10,7 +24,11 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private previouslyFocused: HTMLElement | null = null;
+  private previousOverflow = '';
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -30,5 +48,69 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    if (this.isOpen) this.activate();
+    else this.deactivate();
+  }
+
+  ngOnDestroy() {
+    this.deactivate();
+  }
+
+  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent) {
+    if (!this.isOpen) return;
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.onClose();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+
+    const dialog = this.dialogEl();
+    if (!dialog) return;
+    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+    if (focusables.length === 0) {
+      event.preventDefault();
+      dialog.focus();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || active === dialog)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private dialogEl(): HTMLElement | null {
+    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
+  }
+
+  private activate() {
+    this.previouslyFocused = document.activeElement as HTMLElement | null;
+    this.previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    // Wait for the @if block to render before moving focus into it.
+    queueMicrotask(() => {
+      const dialog = this.dialogEl();
+      if (!dialog) return;
+      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
+    });
+  }
+
+  private deactivate() {
+    if (this.previouslyFocused === null) return;
+    document.body.style.overflow = this.previousOverflow;
+    this.previouslyFocused.focus?.({ preventScroll: true });
+    this.previouslyFocused = null;
   }
 }

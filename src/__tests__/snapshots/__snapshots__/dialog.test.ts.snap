@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Dialog snapshots > css mode snapshot 1`] = `
-"import React, { useEffect, useId, createContext, useContext } from 'react';
+"import React, { useEffect, useId, useState, createContext, useContext } from 'react';
 import { FocusTrap } from 'focus-trap-react';
 import styles from './Dialog.module.css';
 export type DialogVariant = 'default' | 'confirm';
@@ -22,6 +22,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -44,6 +46,7 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
+  const [hasDescription, setHasDescription] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -71,7 +74,7 @@ export const DialogRoot = ({
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
       <FocusTrap>
         {children as React.ReactElement}
       </FocusTrap>
@@ -89,14 +92,14 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription } = useDialogContext();
   return (
     <div
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -116,7 +119,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
