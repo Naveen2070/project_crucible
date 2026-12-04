@@ -6,7 +6,7 @@ import { readConfig } from '../../config/reader';
 import { loadHashes, saveHashes, writeFiles } from '../../scaffold/writer';
 import { resolveOutputDir } from '../utils/output-dir';
 import { classifyTree, ReportFileState } from '../../migrate/report';
-import { mergeThreeWay } from '../../migrate/merge';
+import { mergeThreeWay, mergeThreeWayByHunk, ConflictHunk } from '../../migrate/merge';
 import { Framework, StyleSystem } from '../../core/enums';
 
 export type UpgradeStrategy = 'ours' | 'theirs' | 'merge';
@@ -17,6 +17,8 @@ export interface UpgradeOptions {
   stories?: boolean;
   strategy?: UpgradeStrategy;
   yes?: boolean;
+  /** Resolve each conflicting hunk one by one instead of a whole-file choice. */
+  interactive?: boolean;
   dryRun?: boolean;
   /** Pre-write backups under `.crucible/backups/<timestamp>/`. Default on; commander's --no-backup sets false. */
   backup?: boolean;
@@ -51,6 +53,31 @@ async function pruneBackups(cwd: string) {
   for (const name of stale) {
     await rm(path.join(dir, name), { recursive: true, force: true });
   }
+}
+
+function previewHunk(hunk: ConflictHunk): string {
+  const fmt = (lines: string[], sign: string, color: (s: string) => string) =>
+    (lines.length > 0 ? lines : ['']).map((l) => color(`${sign} ${l}`)).join('\n');
+  return [
+    ansis.gray(`  @@ line ${hunk.oursLine + 1} (conflict ${hunk.index}/${hunk.total}) @@`),
+    fmt(hunk.ours, '-', ansis.red) + ansis.gray('   (yours)'),
+    fmt(hunk.theirs, '+', ansis.green) + ansis.gray('   (template)'),
+  ].join('\n');
+}
+
+async function askHunk(file: string, hunk: ConflictHunk) {
+  console.log(`\n${ansis.bold(file)}\n${previewHunk(hunk)}`);
+  const choice = await select({
+    message: 'Keep which version?',
+    choices: [
+      { name: 'Yours', value: 'ours' as const },
+      { name: 'Template', value: 'theirs' as const },
+      { name: 'Both (yours, then template)', value: 'both' as const },
+      { name: 'Original generated (base)', value: 'base' as const },
+      { name: 'Skip this file', value: 'skip' as const },
+    ],
+  });
+  return choice === 'skip' ? undefined : choice;
 }
 
 const LABEL: Record<ReportFileState, string> = {
@@ -130,7 +157,17 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
         finalText = f.theirs;
       } else {
         const merged = mergeThreeWay(f.base ?? '', f.theirs ?? '', f.ours ?? '');
-        if (merged.clean) {
+        if (!merged.clean && opts.interactive && !opts.yes && process.stdout.isTTY) {
+          const byHunk = await mergeThreeWayByHunk(
+            f.base ?? '',
+            f.theirs ?? '',
+            f.ours ?? '',
+            (h) => askHunk(f.hashKey, h),
+          );
+          if (byHunk.skipped) continue;
+          finalText = byHunk.text;
+          mergedWrite = true;
+        } else if (merged.clean) {
           finalText = merged.text;
           mergedWrite = true;
         } else if (opts.yes || !process.stdout.isTTY) {

@@ -292,6 +292,7 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--stories', 'Include story files in the upgrade')
     .option('--strategy <mode>', 'Conflict strategy for diverged files: ours|theirs|merge', 'merge')
     .option('-y, --yes', 'Non-interactive: auto-write merges, leaving <<<<<<< markers on conflict')
+    .option('-i, --interactive', 'Resolve each conflicting hunk one at a time')
     .option('--dry-run', 'Show what would change without writing files')
     .option('--no-backup', 'Skip pre-write backups under .crucible/backups/')
     .option('--config <path>', 'Path to config file', 'crucible.config.json')
