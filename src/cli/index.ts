@@ -13,6 +13,7 @@ import { runDiff } from './commands/diff';
 import { runAudit } from './commands/audit';
 import { runUpdate } from './commands/update';
 import { runUpgrade } from './commands/upgrade';
+import { runRestore } from './commands/restore';
 import { runRemove } from './commands/remove';
 import { runUi } from './commands/ui';
 import { runClean, runPgClean } from './commands/clean';
@@ -49,7 +50,8 @@ const program = new Command();
 async function bootstrap() {
   // Initialize registry with core and local plugins
   const cwdArgIndex = process.argv.indexOf('--cwd');
-  const cwd = cwdArgIndex !== -1 ? path.resolve(process.cwd(), process.argv[cwdArgIndex + 1]) : process.cwd();
+  const cwd =
+    cwdArgIndex !== -1 ? path.resolve(process.cwd(), process.argv[cwdArgIndex + 1]) : process.cwd();
 
   // `--strict` is read from argv here (bootstrap runs before commander parses flags),
   // and can also be set persistently via `plugins.strict` in crucible.config.json.
@@ -79,7 +81,9 @@ async function bootstrap() {
 
   function warnForce(cmd: string): void {
     console.log(ansis.yellow(`\n⚠  --force flag is active for: ${cmd}`));
-    console.log(ansis.gray('   This will overwrite user-edited files and bypass hash protection.\n'));
+    console.log(
+      ansis.gray('   This will overwrite user-edited files and bypass hash protection.\n'),
+    );
   }
 
   program
@@ -213,7 +217,9 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
   program
     .command('ui')
     .aliases(['wizard', 'tui'])
-    .description('Interactive console — explore components & metadata, install, diff, update, remove')
+    .description(
+      'Interactive console — explore components & metadata, install, diff, update, remove',
+    )
     .option('--cwd <path>', 'Current working directory', '.')
     .action((opts: any) => runCommand('ui', () => runUi({ cwd: opts.cwd })));
 
@@ -240,7 +246,9 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
 
   program
     .command('audit [component...]')
-    .description('Report drift using the merge-aware classifier (clean/upstream-updated/user-edited/diverged)')
+    .description(
+      'Report drift using the merge-aware classifier (clean/upstream-updated/user-edited/diverged)',
+    )
     .option('--framework <fw>', 'Target framework')
     .option('-s, --style <system>', 'Override style system (css|tailwind|scss)')
     .option('--stories', 'Include story files in the audit')
@@ -248,7 +256,9 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--strict', 'Also fail (exit 1) on upstream-updated or orphaned, not just diverged')
     .option('--config <path>', 'Path to config file', 'crucible.config.json')
     .option('--cwd <path>', 'Current working directory', '.')
-    .action((components: string[], opts: any) => runCommand('audit', () => runAudit(components, opts)));
+    .action((components: string[], opts: any) =>
+      runCommand('audit', () => runAudit(components, opts)),
+    );
 
   program
     .command('diff [component...]')
@@ -259,7 +269,9 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--json', 'Output the changed-file list as JSON')
     .option('--config <path>', 'Path to config file', 'crucible.config.json')
     .option('--cwd <path>', 'Current working directory', '.')
-    .action((components: string[], opts: any) => runCommand('diff', () => runDiff(components, opts)));
+    .action((components: string[], opts: any) =>
+      runCommand('diff', () => runDiff(components, opts)),
+    );
 
   program
     .command('update [component...]')
@@ -286,7 +298,9 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
 
   program
     .command('upgrade [component...]')
-    .description('3-way merge template updates into edited files (D2: clean/upstream-updated/user-edited/diverged)')
+    .description(
+      '3-way merge template updates into edited files (D2: clean/upstream-updated/user-edited/diverged)',
+    )
     .option('--framework <fw>', 'Target framework')
     .option('-s, --style <system>', 'Override style system (css|tailwind|scss)')
     .option('--stories', 'Include story files in the upgrade')
@@ -298,7 +312,22 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--config <path>', 'Path to config file', 'crucible.config.json')
     .option('--cwd <path>', 'Current working directory', '.')
     .option('--quiet', 'Disable all logging except errors')
-    .action((components: string[], opts: any) => runCommand('upgrade', () => runUpgrade(components, opts)));
+    .action((components: string[], opts: any) =>
+      runCommand('upgrade', () => runUpgrade(components, opts)),
+    );
+
+  program
+    .command('restore [component...]')
+    .description('Restore files saved by `crucible upgrade` from .crucible/backups/')
+    .option('--from <timestamp>', 'Backup run to restore (default: newest)')
+    .option('--list', 'List available backups')
+    .option('--json', 'Output --list as JSON')
+    .option('--dry-run', 'Show what would be restored without writing files')
+    .option('--cwd <path>', 'Current working directory', '.')
+    .option('--quiet', 'Disable all logging except errors')
+    .action((components: string[], opts: any) =>
+      runCommand('restore', () => runRestore(components, opts)),
+    );
 
   program
     .command('remove <component...>')

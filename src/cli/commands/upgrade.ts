@@ -1,9 +1,9 @@
 import path from 'path';
-import { writeFile, mkdir, readdir, rm } from 'node:fs/promises';
 import ansis from 'ansis';
 import { select } from '@inquirer/prompts';
 import { readConfig } from '../../config/reader';
 import { loadHashes, saveHashes, writeFiles } from '../../scaffold/writer';
+import { backupFile, pruneBackups } from '../../migrate/backups';
 import { resolveOutputDir } from '../utils/output-dir';
 import { classifyTree, ReportFileState } from '../../migrate/report';
 import { mergeThreeWay, mergeThreeWayByHunk, ConflictHunk } from '../../migrate/merge';
@@ -29,30 +29,6 @@ export interface UpgradeOptions {
 
 function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
-const BACKUP_DIR = '.crucible/backups';
-const MAX_BACKUPS = 5;
-
-async function backupFile(cwd: string, timestamp: string, hashKey: string, content: string) {
-  const dest = path.join(cwd, BACKUP_DIR, timestamp, hashKey);
-  await mkdir(path.dirname(dest), { recursive: true });
-  await writeFile(dest, content, 'utf-8');
-}
-
-/** Backups are grouped one directory per run (ISO timestamp, sorts lexicographically). */
-async function pruneBackups(cwd: string) {
-  const dir = path.join(cwd, BACKUP_DIR);
-  let entries: string[];
-  try {
-    entries = await readdir(dir);
-  } catch {
-    return;
-  }
-  const stale = entries.sort().slice(0, Math.max(0, entries.length - MAX_BACKUPS));
-  for (const name of stale) {
-    await rm(path.join(dir, name), { recursive: true, force: true });
-  }
 }
 
 function previewHunk(hunk: ConflictHunk): string {
