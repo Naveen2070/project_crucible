@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - v1.3 Migration Engine
+
+### Added
+
+- **`crucible audit` / `crucible upgrade`**: classify every generated file (clean, upstream-updated,
+  user-edited, diverged, orphaned) and 3-way merge template updates into files you have edited.
+- **`upgrade --interactive`**: resolve each conflicting hunk one at a time (yours, template, both,
+  or the original generated text) instead of writing conflict markers.
+- **`upgrade --from <version>`**: run codemods introduced after a version before merging, so edited
+  files adopt new template conventions. `--to <version>` caps the range.
+- **`crucible restore`**: put back files saved under `.crucible/backups/` by `upgrade`
+  (`--list`, `--from <timestamp>`, `--dry-run`, optional component filter).
+
+### Fixed
+
+- `upgrade` recorded merged output as the manifest base, so a second run would overwrite your edits.
+- Angular and Vue dialogs now close on Escape, trap Tab, restore focus and lock body scroll.
+- Dialogs only set `aria-describedby` when a description is rendered.
+
+### Changed
+
+- Presentational Angular components use `ChangeDetectionStrategy.OnPush`.
+
 ## [1.2.2] - 2026-08-29
 
 ### Added

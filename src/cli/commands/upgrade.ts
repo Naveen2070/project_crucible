@@ -4,6 +4,7 @@ import { select } from '@inquirer/prompts';
 import { readConfig } from '../../config/reader';
 import { loadHashes, saveHashes, writeFiles } from '../../scaffold/writer';
 import { backupFile, pruneBackups } from '../../migrate/backups';
+import { runCodemods } from '../../migrate/codemods';
 import { resolveOutputDir } from '../utils/output-dir';
 import { classifyTree, ReportFileState } from '../../migrate/report';
 import { mergeThreeWay, mergeThreeWayByHunk, ConflictHunk } from '../../migrate/merge';
@@ -19,6 +20,10 @@ export interface UpgradeOptions {
   yes?: boolean;
   /** Resolve each conflicting hunk one by one instead of a whole-file choice. */
   interactive?: boolean;
+  /** Run codemods introduced after this Crucible version. */
+  from?: string;
+  /** Upper bound for codemods (inclusive). */
+  to?: string;
   dryRun?: boolean;
   /** Pre-write backups under `.crucible/backups/<timestamp>/`. Default on; commander's --no-backup sets false. */
   backup?: boolean;
@@ -80,6 +85,34 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
   const outputDir = await resolveOutputDir(cwd);
   const outDir = path.join(cwd, outputDir);
 
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+
+  // Codemods first: they rewrite OURS on disk so the classifier/merge below sees their result.
+  const fromVersion = opts.from;
+  if (fromVersion) {
+    const targets =
+      components && components.length > 0 ? components.map(capitalizeFirst) : undefined;
+    const hashKeys = Object.keys(manifest.files).filter(
+      (k) => !targets || targets.includes(k.split('/')[0]),
+    );
+    const changes = await runCodemods({
+      cwd,
+      outDir,
+      hashKeys,
+      from: fromVersion,
+      to: opts.to,
+      dryRun: opts.dryRun,
+      backupTimestamp: opts.backup !== false ? timestamp : undefined,
+    });
+    if (!opts.quiet) {
+      for (const c of changes) {
+        console.log(ansis.magenta(`⟳  ${c.hashKey}`) + ansis.gray(` (${c.codemod})`));
+      }
+      if (changes.length === 0)
+        console.log(ansis.gray(`  No codemods to run after ${fromVersion}.`));
+    }
+  }
+
   const report = await classifyTree({
     cwd,
     outDir,
@@ -108,7 +141,6 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
     return;
   }
 
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   let wrote = 0;
   let unresolvedConflicts = 0;
 
