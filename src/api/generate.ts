@@ -1,3 +1,4 @@
+import { withUtilDependencies } from './util-deps';
 import { CrucibleConfig } from '../config/reader';
 import { resolveTokens } from '../tokens/resolver';
 import { getTokensOutDir, getThemeImportPath } from '../tokens/output-path';
@@ -100,8 +101,10 @@ export async function generate(req: GenerateRequest): Promise<GenerateResult> {
 
       // Only ship utils the generated files actually import — a manifest util may be used by
       // some frameworks but not others (e.g. roving-focus: React DropdownMenu uses floating-ui).
-      const usedUtils = (model.utils ?? []).filter((u) =>
-        Object.values(files).some((content) => content.includes(`./utils/${u}`)),
+      const usedUtils = withUtilDependencies(
+        (model.utils ?? []).filter((u) =>
+          Object.values(files).some((content) => content.includes(`./utils/${u}`)),
+        ),
       );
 
       const pluginId = pluginRegistry.getComponentPluginId(comp) || 'core';
