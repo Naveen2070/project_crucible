@@ -1,4 +1,15 @@
-import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
 
@@ -16,9 +27,13 @@ const sizeClasses: Record<string, string> = {
   selector: 'app-Dialog',
   templateUrl: './dialog.component.html'
 })
-export class DialogComponent implements OnInit, OnDestroy {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
   @Input() isOpen = false;
   @Input() title = '';
+  @Input() description = '';
   @Input() variant: {{#each variants}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}} = 'default';
   @Input() size:    {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}} = 'md';
   @Input() className = '';
@@ -28,10 +43,26 @@ export class DialogComponent implements OnInit, OnDestroy {
   titleId = `dialog-title-${++uid}`;
   descriptionId = `dialog-desc-${++uid}`;
 
-  ngOnInit() {}
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
+  }
 
   ngOnDestroy() {
-    document.body.style.overflow = '';
+    this.release();
+  }
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 
   @Input() showFooter = false;

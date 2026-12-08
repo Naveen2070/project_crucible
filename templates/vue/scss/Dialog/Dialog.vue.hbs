@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = {{#each variants}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 export type DialogSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
@@ -24,6 +25,27 @@ const onClose = () => {
   emit('close');
 };
 
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
+
+const dialogRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
+
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(() => deactivate?.());
+
 const dialogClasses = computed(() => [
   'Dialog',
   `Dialog--${props.size}`,
@@ -38,14 +60,14 @@ const descriptionId = {{#if vueUseId}}`dialog-desc-${useId()}`{{else}}`dialog-de
   <slot name="overlay" :close="onClose" :isOpen="isOpen">
     <div v-if="isOpen" class="dialog-overlay" @click="onClose">
       <slot name="content">
-        <div :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
           <slot name="header">
             <header class="dialog-header">
               <slot name="title">
                 <h2 :id="titleId" v-if="title" class="dialog-title">{{hbs "title"}}</h2>
               </slot>
               <slot name="description">
-                <p :id="descriptionId" class="dialog-description">
+                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
                   <slot name="description-content" />
                 </p>
               </slot>

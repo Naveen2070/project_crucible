@@ -8,8 +8,9 @@
       [class]="dialogClasses"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -17,9 +18,7 @@
         <h2 [id]="titleId" class="text-xl font-bold text-[var(--color-text)]">
           <ng-content select="[dialog-title]">\{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]" [hidden]="!desc.textContent?.trim()">\{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button
           type="button"
           class="ml-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-2xl"

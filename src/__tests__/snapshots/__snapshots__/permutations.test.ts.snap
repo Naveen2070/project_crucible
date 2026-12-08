@@ -1078,7 +1078,6 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   Component,
   ElementRef,
   EventEmitter,
-  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -1087,11 +1086,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -1102,8 +1099,7 @@ const FOCUSABLE =
 })
 export class DialogComponent implements OnChanges, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private previouslyFocused: HTMLElement | null = null;
-  private previousOverflow = '';
+  private deactivate: (() => void) | null = null;
 
   @Input() isOpen = false;
   @Input() title = '';
@@ -1128,66 +1124,24 @@ export class DialogComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     if (!changes['isOpen']) return;
-    if (this.isOpen) this.activate();
-    else this.deactivate();
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
   }
 
   ngOnDestroy() {
-    this.deactivate();
+    this.release();
   }
 
-  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent) {
-    if (!this.isOpen) return;
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      this.onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-
-    const dialog = this.dialogEl();
-    if (!dialog) return;
-    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusables.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private dialogEl(): HTMLElement | null {
-    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
-  }
-
-  private activate() {
-    this.previouslyFocused = document.activeElement as HTMLElement | null;
-    this.previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // Wait for the @if block to render before moving focus into it.
-    queueMicrotask(() => {
-      const dialog = this.dialogEl();
-      if (!dialog) return;
-      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
-    });
-  }
-
-  private deactivate() {
-    if (this.previouslyFocused === null) return;
-    document.body.style.overflow = this.previousOverflow;
-    this.previouslyFocused.focus?.({ preventScroll: true });
-    this.previouslyFocused = null;
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 }
 ",
@@ -5250,7 +5204,6 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   Component,
   ElementRef,
   EventEmitter,
-  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -5259,11 +5212,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -5274,8 +5225,7 @@ const FOCUSABLE =
 })
 export class DialogComponent implements OnChanges, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private previouslyFocused: HTMLElement | null = null;
-  private previousOverflow = '';
+  private deactivate: (() => void) | null = null;
 
   @Input() isOpen = false;
   @Input() title = '';
@@ -5300,66 +5250,24 @@ export class DialogComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     if (!changes['isOpen']) return;
-    if (this.isOpen) this.activate();
-    else this.deactivate();
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
   }
 
   ngOnDestroy() {
-    this.deactivate();
+    this.release();
   }
 
-  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent) {
-    if (!this.isOpen) return;
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      this.onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-
-    const dialog = this.dialogEl();
-    if (!dialog) return;
-    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusables.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private dialogEl(): HTMLElement | null {
-    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
-  }
-
-  private activate() {
-    this.previouslyFocused = document.activeElement as HTMLElement | null;
-    this.previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // Wait for the @if block to render before moving focus into it.
-    queueMicrotask(() => {
-      const dialog = this.dialogEl();
-      if (!dialog) return;
-      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
-    });
-  }
-
-  private deactivate() {
-    if (this.previouslyFocused === null) return;
-    document.body.style.overflow = this.previousOverflow;
-    this.previouslyFocused.focus?.({ preventScroll: true });
-    this.previouslyFocused = null;
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 }
 ",
@@ -9130,8 +9038,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class]="dialogClasses"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -9139,9 +9048,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="text-xl font-bold text-[var(--color-text)]">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button
           type="button"
           class="ml-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-2xl"
@@ -9164,7 +9071,18 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </div>
 }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
 
@@ -9183,9 +9101,13 @@ const sizeClasses: Record<string, string> = {
   selector: 'app-Dialog',
   templateUrl: './dialog.component.html'
 })
-export class DialogComponent implements OnInit, OnDestroy {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
   @Input() isOpen = false;
   @Input() title = '';
+  @Input() description = '';
   @Input() variant: 'default' | 'confirm' = 'default';
   @Input() size:    'sm' | 'md' | 'lg' = 'md';
   @Input() className = '';
@@ -9195,10 +9117,26 @@ export class DialogComponent implements OnInit, OnDestroy {
   titleId = \`dialog-title-\${++uid}\`;
   descriptionId = \`dialog-desc-\${++uid}\`;
 
-  ngOnInit() {}
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
+  }
 
   ngOnDestroy() {
-    document.body.style.overflow = '';
+    this.release();
+  }
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 
   @Input() showFooter = false;
@@ -12744,7 +12682,6 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   Component,
   ElementRef,
   EventEmitter,
-  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -12753,11 +12690,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -12768,8 +12703,7 @@ const FOCUSABLE =
 })
 export class DialogComponent implements OnChanges, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private previouslyFocused: HTMLElement | null = null;
-  private previousOverflow = '';
+  private deactivate: (() => void) | null = null;
 
   @Input() isOpen = false;
   @Input() title = '';
@@ -12794,66 +12728,24 @@ export class DialogComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     if (!changes['isOpen']) return;
-    if (this.isOpen) this.activate();
-    else this.deactivate();
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
   }
 
   ngOnDestroy() {
-    this.deactivate();
+    this.release();
   }
 
-  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent) {
-    if (!this.isOpen) return;
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      this.onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-
-    const dialog = this.dialogEl();
-    if (!dialog) return;
-    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusables.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private dialogEl(): HTMLElement | null {
-    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
-  }
-
-  private activate() {
-    this.previouslyFocused = document.activeElement as HTMLElement | null;
-    this.previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // Wait for the @if block to render before moving focus into it.
-    queueMicrotask(() => {
-      const dialog = this.dialogEl();
-      if (!dialog) return;
-      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
-    });
-  }
-
-  private deactivate() {
-    if (this.previouslyFocused === null) return;
-    document.body.style.overflow = this.previousOverflow;
-    this.previouslyFocused.focus?.({ preventScroll: true });
-    this.previouslyFocused = null;
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 }
 ",
@@ -16916,7 +16808,6 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   Component,
   ElementRef,
   EventEmitter,
-  HostListener,
   Input,
   OnChanges,
   OnDestroy,
@@ -16925,11 +16816,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
-
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'app-Dialog',
@@ -16940,8 +16829,7 @@ const FOCUSABLE =
 })
 export class DialogComponent implements OnChanges, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private previouslyFocused: HTMLElement | null = null;
-  private previousOverflow = '';
+  private deactivate: (() => void) | null = null;
 
   @Input() isOpen = false;
   @Input() title = '';
@@ -16966,66 +16854,24 @@ export class DialogComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges) {
     if (!changes['isOpen']) return;
-    if (this.isOpen) this.activate();
-    else this.deactivate();
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
   }
 
   ngOnDestroy() {
-    this.deactivate();
+    this.release();
   }
 
-  /** Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open. */
-  @HostListener('document:keydown', ['$event'])
-  onKeydown(event: KeyboardEvent) {
-    if (!this.isOpen) return;
-    if (event.key === 'Escape') {
-      event.stopPropagation();
-      this.onClose();
-      return;
-    }
-    if (event.key !== 'Tab') return;
-
-    const dialog = this.dialogEl();
-    if (!dialog) return;
-    const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-    if (focusables.length === 0) {
-      event.preventDefault();
-      dialog.focus();
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    if (event.shiftKey && (active === first || active === dialog)) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
-  private dialogEl(): HTMLElement | null {
-    return this.host.nativeElement.querySelector<HTMLElement>('.Dialog');
-  }
-
-  private activate() {
-    this.previouslyFocused = document.activeElement as HTMLElement | null;
-    this.previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    // Wait for the @if block to render before moving focus into it.
-    queueMicrotask(() => {
-      const dialog = this.dialogEl();
-      if (!dialog) return;
-      (dialog.querySelector<HTMLElement>(FOCUSABLE) ?? dialog).focus({ preventScroll: true });
-    });
-  }
-
-  private deactivate() {
-    if (this.previouslyFocused === null) return;
-    document.body.style.overflow = this.previousOverflow;
-    this.previouslyFocused.focus?.({ preventScroll: true });
-    this.previouslyFocused = null;
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 }
 ",
@@ -20796,8 +20642,9 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
       [class]="dialogClasses"
       role="dialog"
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -20805,9 +20652,7 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
         <h2 [id]="titleId" class="text-xl font-bold text-[var(--color-text)]">
           <ng-content select="[dialog-title]">{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="text-sm text-[var(--color-text-muted)]" [hidden]="!desc.textContent?.trim()">{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button
           type="button"
           class="ml-auto text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors text-2xl"
@@ -20830,7 +20675,18 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   </div>
 }
 ",
-  "dialog.component.ts": "import { Component, Input, Output, EventEmitter, OnInit, OnDestroy } from '@angular/core';
+  "dialog.component.ts": "import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
 
@@ -20849,9 +20705,13 @@ const sizeClasses: Record<string, string> = {
   selector: 'app-Dialog',
   templateUrl: './dialog.component.html'
 })
-export class DialogComponent implements OnInit, OnDestroy {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
   @Input() isOpen = false;
   @Input() title = '';
+  @Input() description = '';
   @Input() variant: 'default' | 'confirm' = 'default';
   @Input() size:    'sm' | 'md' | 'lg' = 'md';
   @Input() className = '';
@@ -20861,10 +20721,26 @@ export class DialogComponent implements OnInit, OnDestroy {
   titleId = \`dialog-title-\${++uid}\`;
   descriptionId = \`dialog-desc-\${++uid}\`;
 
-  ngOnInit() {}
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
+  }
 
   ngOnDestroy() {
-    document.body.style.overflow = '';
+    this.release();
+  }
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 
   @Input() showFooter = false;
@@ -24214,9 +24090,22 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
 import styles from './Dialog.module.css';
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
+
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
 
@@ -24261,36 +24150,11 @@ export const DialogRoot = ({
   const titleId = useId();
   const [hasDescription, setHasDescription] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
     <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
-      <FocusTrap>
-        {children as React.ReactElement}
-      </FocusTrap>
+      {children}
     </DialogContext.Provider>
   );
 };
@@ -24305,9 +24169,13 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId, hasDescription } = useDialogContext();
+  const { size, titleId, hasDescription, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
@@ -29123,9 +28991,22 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
 import styles from './Dialog.module.scss';
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
+
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
 
@@ -29170,36 +29051,11 @@ export const DialogRoot = ({
   const titleId = useId();
   const [hasDescription, setHasDescription] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
     <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
-      <FocusTrap>
-        {children as React.ReactElement}
-      </FocusTrap>
+      {children}
     </DialogContext.Provider>
   );
 };
@@ -29214,9 +29070,13 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId, hasDescription } = useDialogContext();
+  const { size, titleId, hasDescription, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
@@ -33445,8 +33305,21 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 
 exports[`Framework x Style-System Permutation Snapshots > Framework: react > Theme: minimal > StyleSystem: tailwind > Component: Dialog > renders correctly 1`] = `
 {
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
+
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
 
 const variantClasses: Record<string, string> = {
   default: 'bg-[var(--color-surface)]',
@@ -33495,29 +33368,6 @@ const DialogRoot: React.FC<DialogProps> = ({
 }) => {
   const titleId = useId();
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
@@ -33540,10 +33390,13 @@ const DialogOverlay: React.FC<{ children: React.ReactNode; className?: string }>
 };
 
 const DialogContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
-  const { titleId, variant, size } = useDialogContext();
+  const { titleId, variant, size, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
-    <FocusTrap>
       <div
+        ref={ref}
+        tabIndex={-1}
         className={[
           'w-full bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden',
           variantClasses[variant],
@@ -33557,7 +33410,6 @@ const DialogContent: React.FC<{ children: React.ReactNode; className?: string }>
       >
         {children}
       </div>
-    </FocusTrap>
   );
 };
 
@@ -37017,9 +36869,22 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
 import styles from './Dialog.module.css';
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
+
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
 
@@ -37064,36 +36929,11 @@ export const DialogRoot = ({
   const titleId = useId();
   const [hasDescription, setHasDescription] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
     <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
-      <FocusTrap>
-        {children as React.ReactElement}
-      </FocusTrap>
+      {children}
     </DialogContext.Provider>
   );
 };
@@ -37108,9 +36948,13 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId, hasDescription } = useDialogContext();
+  const { size, titleId, hasDescription, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
@@ -41926,9 +41770,22 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: react > The
 .Dialog--md { max-width: 600px; }
 .Dialog--lg { max-width: 800px; }
 ",
-  "Dialog.tsx": "import React, { useEffect, useId, useState, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
 import styles from './Dialog.module.scss';
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
+
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
 
@@ -41973,36 +41830,11 @@ export const DialogRoot = ({
   const titleId = useId();
   const [hasDescription, setHasDescription] = useState(false);
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
     <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
-      <FocusTrap>
-        {children as React.ReactElement}
-      </FocusTrap>
+      {children}
     </DialogContext.Provider>
   );
 };
@@ -42017,9 +41849,13 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId, hasDescription } = useDialogContext();
+  const { size, titleId, hasDescription, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
@@ -46248,8 +46084,21 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 
 exports[`Framework x Style-System Permutation Snapshots > Framework: react > Theme: soft > StyleSystem: tailwind > Component: Dialog > renders correctly 1`] = `
 {
-  "Dialog.tsx": "import React, { useEffect, useId, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+  "Dialog.tsx": "import React, { useEffect, useId, useRef, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
+
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
 
 const variantClasses: Record<string, string> = {
   default: 'bg-[var(--color-surface)]',
@@ -46298,29 +46147,6 @@ const DialogRoot: React.FC<DialogProps> = ({
 }) => {
   const titleId = useId();
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
@@ -46343,10 +46169,13 @@ const DialogOverlay: React.FC<{ children: React.ReactNode; className?: string }>
 };
 
 const DialogContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
-  const { titleId, variant, size } = useDialogContext();
+  const { titleId, variant, size, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
-    <FocusTrap>
       <div
+        ref={ref}
+        tabIndex={-1}
         className={[
           'w-full bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden',
           variantClasses[variant],
@@ -46360,7 +46189,6 @@ const DialogContent: React.FC<{ children: React.ReactNode; className?: string }>
       >
         {children}
       </div>
-    </FocusTrap>
   );
 };
 
@@ -49660,6 +49488,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme
 {
   "Dialog.vue": "<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -49679,72 +49508,31 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits(['close']);
-const slots = useSlots();
-const hasDescription = computed(() => !!slots['description-content']);
 
 const onClose = () => {
   emit('close');
 };
 
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
+
 const dialogRef = ref<HTMLElement | null>(null);
-let previouslyFocused: HTMLElement | null = null;
-let previousOverflow = '';
+let deactivate: (() => void) | null = null;
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open.
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') {
-    event.stopPropagation();
-    onClose();
-    return;
-  }
-  if (event.key !== 'Tab') return;
-  const dialog = dialogRef.value;
-  if (!dialog) return;
-  const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-  if (focusables.length === 0) {
-    event.preventDefault();
-    dialog.focus();
-    return;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const active = document.activeElement;
-  if (event.shiftKey && (active === first || active === dialog)) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault();
-    first.focus();
-  }
-};
-
-const release = () => {
-  document.removeEventListener('keydown', onKeydown);
-  if (previouslyFocused === null) return;
-  document.body.style.overflow = previousOverflow;
-  previouslyFocused.focus?.({ preventScroll: true });
-  previouslyFocused = null;
-};
-
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
 watch(
   () => props.isOpen,
   async (open) => {
-    if (!open) return release();
-    previouslyFocused = document.activeElement as HTMLElement | null;
-    previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeydown);
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
     await nextTick();
-    const dialog = dialogRef.value;
-    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus({ preventScroll: true });
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
   },
   { immediate: true, flush: 'post' },
 );
 
-onBeforeUnmount(release);
+onBeforeUnmount(() => deactivate?.());
 
 const dialogClasses = computed(() => [
   'Dialog',
@@ -54137,7 +53925,8 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: minimal > StyleSystem: scss > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -54162,6 +53951,27 @@ const onClose = () => {
   emit('close');
 };
 
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
+
+const dialogRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
+
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(() => deactivate?.());
+
 const dialogClasses = computed(() => [
   'Dialog',
   \`Dialog--\${props.size}\`,
@@ -54176,14 +53986,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
   <slot name="overlay" :close="onClose" :isOpen="isOpen">
     <div v-if="isOpen" class="dialog-overlay" @click="onClose">
       <slot name="content">
-        <div :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
           <slot name="header">
             <header class="dialog-header">
               <slot name="title">
                 <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
               </slot>
               <slot name="description">
-                <p :id="descriptionId" class="dialog-description">
+                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
                   <slot name="description-content" />
                 </p>
               </slot>
@@ -58364,7 +58174,8 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: minimal > StyleSystem: tailwind > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -58407,26 +58218,26 @@ const dialogClasses = computed(() => [
   sizeClasses[props.size],
 ]);
 
-watch(() => props.isOpen, (newVal) => {
-  if (newVal) {
-    document.body.style.overflow = 'hidden';
-  } else {
-    document.body.style.overflow = '';
-  }
-});
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
 
-const handleEscape = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && props.isOpen) onClose();
-};
+const dialogRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
 
-onMounted(() => {
-  window.addEventListener('keydown', handleEscape);
-});
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
 
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleEscape);
-  document.body.style.overflow = '';
-});
+onBeforeUnmount(() => deactivate?.());
 
 const titleId = \`dialog-title-\${useId()}\`;
 const descriptionId = \`dialog-desc-\${useId()}\`;
@@ -58442,12 +58253,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
       >
         <slot name="content">
           <div 
+            ref="dialogRef"
+            tabindex="-1"
             :class="dialogClasses" 
             @click.stop 
             role="dialog" 
             aria-modal="true"
             :aria-labelledby="titleId"
-            :aria-describedby="descriptionId"
+            :aria-describedby="hasDescription ? descriptionId : undefined"
           >
             <slot name="header">
               <header class="flex items-center justify-between p-6 border-b border-[var(--color-border)]">
@@ -58455,7 +58268,7 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
                   <h2 :id="titleId" v-if="title" class="text-xl font-bold text-[var(--color-text)]">{{title}}</h2>
                 </slot>
                 <slot name="description">
-                  <p :id="descriptionId" class="text-sm text-[var(--color-text-muted)] mt-1">
+                  <p v-if="hasDescription" :id="descriptionId" class="text-sm text-[var(--color-text-muted)] mt-1">
                     <slot name="description-content" />
                   </p>
                 </slot>
@@ -61760,6 +61573,7 @@ exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme
 {
   "Dialog.vue": "<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -61779,72 +61593,31 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const emit = defineEmits(['close']);
-const slots = useSlots();
-const hasDescription = computed(() => !!slots['description-content']);
 
 const onClose = () => {
   emit('close');
 };
 
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
+
 const dialogRef = ref<HTMLElement | null>(null);
-let previouslyFocused: HTMLElement | null = null;
-let previousOverflow = '';
+let deactivate: (() => void) | null = null;
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-// Escape closes; Tab/Shift+Tab are trapped inside the dialog while it is open.
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key === 'Escape') {
-    event.stopPropagation();
-    onClose();
-    return;
-  }
-  if (event.key !== 'Tab') return;
-  const dialog = dialogRef.value;
-  if (!dialog) return;
-  const focusables = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
-  if (focusables.length === 0) {
-    event.preventDefault();
-    dialog.focus();
-    return;
-  }
-  const first = focusables[0];
-  const last = focusables[focusables.length - 1];
-  const active = document.activeElement;
-  if (event.shiftKey && (active === first || active === dialog)) {
-    event.preventDefault();
-    last.focus();
-  } else if (!event.shiftKey && active === last) {
-    event.preventDefault();
-    first.focus();
-  }
-};
-
-const release = () => {
-  document.removeEventListener('keydown', onKeydown);
-  if (previouslyFocused === null) return;
-  document.body.style.overflow = previousOverflow;
-  previouslyFocused.focus?.({ preventScroll: true });
-  previouslyFocused = null;
-};
-
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
 watch(
   () => props.isOpen,
   async (open) => {
-    if (!open) return release();
-    previouslyFocused = document.activeElement as HTMLElement | null;
-    previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeydown);
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
     await nextTick();
-    const dialog = dialogRef.value;
-    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus({ preventScroll: true });
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
   },
   { immediate: true, flush: 'post' },
 );
 
-onBeforeUnmount(release);
+onBeforeUnmount(() => deactivate?.());
 
 const dialogClasses = computed(() => [
   'Dialog',
@@ -66237,7 +66010,8 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: soft > StyleSystem: scss > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -66262,6 +66036,27 @@ const onClose = () => {
   emit('close');
 };
 
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
+
+const dialogRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
+
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(() => deactivate?.());
+
 const dialogClasses = computed(() => [
   'Dialog',
   \`Dialog--\${props.size}\`,
@@ -66276,14 +66071,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
   <slot name="overlay" :close="onClose" :isOpen="isOpen">
     <div v-if="isOpen" class="dialog-overlay" @click="onClose">
       <slot name="content">
-        <div :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="descriptionId">
+        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
           <slot name="header">
             <header class="dialog-header">
               <slot name="title">
                 <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
               </slot>
               <slot name="description">
-                <p :id="descriptionId" class="dialog-description">
+                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
                   <slot name="description-content" />
                 </p>
               </slot>
@@ -70464,7 +70259,8 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
 exports[`Framework x Style-System Permutation Snapshots > Framework: vue > Theme: soft > StyleSystem: tailwind > Component: Dialog > renders correctly 1`] = `
 {
   "Dialog.vue": "<script setup lang="ts">
-import { computed, onMounted, onUnmounted, watch, useId } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch, useId } from 'vue';
+import { activateModal } from './utils/modal';
 
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
@@ -70507,26 +70303,26 @@ const dialogClasses = computed(() => [
   sizeClasses[props.size],
 ]);
 
-watch(() => props.isOpen, (newVal) => {
-  if (newVal) {
-    document.body.style.overflow = 'hidden';
-  } else {
-    document.body.style.overflow = '';
-  }
-});
+const slots = useSlots();
+const hasDescription = computed(() => !!slots['description-content']);
 
-const handleEscape = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && props.isOpen) onClose();
-};
+const dialogRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
 
-onMounted(() => {
-  window.addEventListener('keydown', handleEscape);
-});
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (dialogRef.value) deactivate = activateModal(dialogRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
 
-onUnmounted(() => {
-  window.removeEventListener('keydown', handleEscape);
-  document.body.style.overflow = '';
-});
+onBeforeUnmount(() => deactivate?.());
 
 const titleId = \`dialog-title-\${useId()}\`;
 const descriptionId = \`dialog-desc-\${useId()}\`;
@@ -70542,12 +70338,14 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
       >
         <slot name="content">
           <div 
+            ref="dialogRef"
+            tabindex="-1"
             :class="dialogClasses" 
             @click.stop 
             role="dialog" 
             aria-modal="true"
             :aria-labelledby="titleId"
-            :aria-describedby="descriptionId"
+            :aria-describedby="hasDescription ? descriptionId : undefined"
           >
             <slot name="header">
               <header class="flex items-center justify-between p-6 border-b border-[var(--color-border)]">
@@ -70555,7 +70353,7 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
                   <h2 :id="titleId" v-if="title" class="text-xl font-bold text-[var(--color-text)]">{{title}}</h2>
                 </slot>
                 <slot name="description">
-                  <p :id="descriptionId" class="text-sm text-[var(--color-text-muted)] mt-1">
+                  <p v-if="hasDescription" :id="descriptionId" class="text-sm text-[var(--color-text-muted)] mt-1">
                     <slot name="description-content" />
                   </p>
                 </slot>
