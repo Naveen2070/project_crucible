@@ -1,0 +1,47 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { PaginationComponent } from './pagination.component';
+
+const meta: Meta<PaginationComponent> = {
+  title: 'Crucible/Pagination',
+  component: PaginationComponent,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    siblingCount: { control: { type: 'number', min: 0, max: 3 } },
+    boundaryCount: { control: { type: 'number', min: 0, max: 3 } },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<PaginationComponent>;
+
+const template = `<app-pagination [(page)]="page" [pageCount]="pageCount" [siblingCount]="siblingCount" [boundaryCount]="boundaryCount" [disabled]="disabled" [size]="size"></app-pagination>`;
+
+export const Default: Story = {
+  args: { page: 1, pageCount: 10, size: 'md' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const MiddlePage: Story = {
+  args: { page: 5, pageCount: 20 },
+  render: (args) => ({ props: args, template }),
+};
+
+export const FewPages: Story = {
+  args: { page: 2, pageCount: 4 },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { page: 3, pageCount: 10, disabled: true },
+  render: (args) => ({ props: args, template }),
+};
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { page: 4, pageCount: 12, size: '{{this}}' },
+  render: (args) => ({ props: args, template }),
+};
+
+{{/each}}

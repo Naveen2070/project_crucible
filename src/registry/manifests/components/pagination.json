@@ -1,0 +1,43 @@
+{
+  "id": "Pagination",
+  "name": "Pagination",
+  "description": "Page navigation with previous/next and a collapsing page list",
+  "platforms": [
+    "web"
+  ],
+  "frameworks": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "styleSystems": [
+    "css",
+    "tailwind",
+    "scss"
+  ],
+  "variants": [],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "states": [
+    "disabled"
+  ],
+  "props": [
+    "page",
+    "pageCount",
+    "siblingCount",
+    "boundaryCount",
+    "disabled"
+  ],
+  "prefix": "pagination",
+  "utils": [
+    "pagination-range"
+  ],
+  "a11y": {
+    "role": "navigation"
+  },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

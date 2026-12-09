@@ -105,6 +105,18 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     gap: 'calc(var(--spacing-unit) * 1)',
     disabledOpacity: '0.6',
   },
+  pagination: {
+    gap: 'calc(var(--spacing-unit) * 1)',
+    sizeSm: 'calc(var(--spacing-unit) * 8)',
+    sizeMd: 'calc(var(--spacing-unit) * 9)',
+    sizeLg: 'calc(var(--spacing-unit) * 10)',
+    radius: 'var(--radius-md)',
+    color: 'var(--color-text)',
+    hoverBg: 'var(--color-secondary)',
+    activeBg: 'var(--color-primary)',
+    activeColor: 'var(--color-primary-foreground, #fff)',
+    ellipsisColor: 'var(--color-text-muted)',
+  },
   separator: {
     color: 'var(--color-border)',
     thickness: '1px',

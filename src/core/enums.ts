@@ -53,6 +53,7 @@ export const ComponentName = {
   RadioGroup: 'RadioGroup',
   Accordion: 'Accordion',
   DropdownMenu: 'DropdownMenu',
+  Pagination: 'Pagination',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];
