@@ -1,0 +1,50 @@
+{
+  "id": "Sheet",
+  "name": "Sheet",
+  "description": "Modal side panel that slides in from any edge",
+  "platforms": [
+    "web"
+  ],
+  "frameworks": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "styleSystems": [
+    "css",
+    "tailwind",
+    "scss"
+  ],
+  "variants": [],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "states": [
+    "open",
+    "closed"
+  ],
+  "props": [
+    "isOpen",
+    "side",
+    "title",
+    "description"
+  ],
+  "prefix": "sheet",
+  "utils": [
+    "modal",
+    "portal"
+  ],
+  "behaviours": [
+    "closeable",
+    "focusTrap",
+    "scrollLock"
+  ],
+  "a11y": {
+    "role": "dialog",
+    "focusTrap": true
+  },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

@@ -1,0 +1,92 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
+
+let uid = 0;
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+@Component({
+  selector: 'app-sheet',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './sheet.component.html',
+})
+export class SheetComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
+  @Input() isOpen = false;
+  @Input() title = '';
+  @Input() description = '';
+  /** Edge the sheet slides in from */
+  @Input() side: SheetSide = 'right';
+  @Input() size: SheetSize = 'md';
+  /** Close when the backdrop is clicked */
+  @Input() closeOnOverlayClick = true;
+
+  @Output() close = new EventEmitter<void>();
+
+  titleId = `sheet-title-${++uid}`;
+  descriptionId = `sheet-desc-${++uid}`;
+
+  private readonly sideClasses: Record<SheetSide, string> = {
+    right: 'top-0 right-0 bottom-0 border-l',
+    left: 'top-0 left-0 bottom-0 border-r',
+    top: 'top-0 left-0 right-0 border-b',
+    bottom: 'bottom-0 left-0 right-0 border-t',
+  };
+
+  // Width for left/right sheets, height for top/bottom ones.
+  private readonly extents: Record<SheetSize, number> = { sm: 18, md: 24, lg: 32 };
+
+  sheetClasses(): string {
+    const vertical = this.side === 'left' || this.side === 'right';
+    const extent = this.extents[this.size];
+    const dimension = vertical ? `w-[min(${extent}rem,100vw)]` : `h-[min(${extent}rem,100vh)]`;
+    return `fixed flex flex-col box-border bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] shadow-2xl outline-none ${this.sideClasses[this.side]} ${dimension}`;
+  }
+
+  onClose() {
+    this.close.emit();
+  }
+
+  onOverlayClick() {
+    if (this.closeOnOverlayClick) this.onClose();
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const sheet = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (sheet && this.isOpen) this.deactivate = activateModal(sheet, { onClose: () => this.onClose() });
+      });
+    }
+  }
+
+  ngOnDestroy() {
+    this.release();
+  }
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
+  }
+}

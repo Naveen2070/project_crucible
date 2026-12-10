@@ -1,0 +1,49 @@
+{
+  "id": "ToggleGroup",
+  "name": "ToggleGroup",
+  "description": "Set of toggle buttons with single or multiple selection",
+  "platforms": [
+    "web"
+  ],
+  "frameworks": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "styleSystems": [
+    "css",
+    "tailwind",
+    "scss"
+  ],
+  "variants": [
+    "default",
+    "outline"
+  ],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "states": [
+    "disabled"
+  ],
+  "props": [
+    "type",
+    "value",
+    "options",
+    "disabled"
+  ],
+  "prefix": "toggle-group",
+  "utils": [
+    "toggle-group"
+  ],
+  "a11y": {
+    "role": "group",
+    "keyboardNav": true
+  },
+  "tailwindDefaults": {
+    "default": "bg-transparent",
+    "outline": "border border-[var(--color-border)]"
+  },
+  "nativewindDefaults": {}
+}

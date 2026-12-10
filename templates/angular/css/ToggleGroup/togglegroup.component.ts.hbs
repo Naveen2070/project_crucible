@@ -1,0 +1,48 @@
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { handleToggleKeydown, isPressed, toggleValue } from './utils/toggle-group';
+import type { ToggleType, ToggleValue } from './utils/toggle-group';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+export interface ToggleGroupOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  ariaLabel?: string;
+}
+
+@Component({
+  selector: 'app-toggle-group',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './togglegroup.component.html',
+  styleUrls: ['./togglegroup.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class ToggleGroupComponent {
+  /** `single` keeps at most one item pressed; `multiple` any number (use with [(value)]) */
+  @Input() type: ToggleType = 'single';
+  @Input() value: ToggleValue = '';
+  @Input() options: ToggleGroupOption[] = [];
+  @Input() variant: ToggleGroupVariant = 'default';
+  @Input() size: ToggleGroupSize = 'md';
+  @Input() disabled = false;
+  /** Set to label the group for assistive tech */
+  @Input() label: string | null = null;
+
+  @Output() valueChange = new EventEmitter<ToggleValue>();
+
+  pressed(item: string): boolean {
+    return isPressed(this.value, item);
+  }
+
+  toggle(item: string) {
+    this.valueChange.emit(toggleValue(this.type, this.value, item));
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    handleToggleKeydown(event, event.currentTarget as HTMLElement);
+  }
+}

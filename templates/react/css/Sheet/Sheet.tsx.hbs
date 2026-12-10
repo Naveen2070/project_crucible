@@ -1,0 +1,84 @@
+import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+{{> react/styles-import}}
+import { activateModal } from './utils/modal';
+import { getPortalRoot } from './utils/portal';
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+export interface SheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  /** Edge the sheet slides in from */
+  side?: SheetSide;
+  size?: SheetSize;
+  /** Close when the backdrop is clicked. Default true. */
+  closeOnOverlayClick?: boolean;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
+}
+
+export const Sheet: React.FC<SheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  description,
+  side = 'right',
+  size = 'md',
+  closeOnOverlayClick = true,
+  children,
+  footer,
+  className,
+}) => {
+  const titleId = useId();
+  const descriptionId = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  useEffect(() => {
+    if (!isOpen || !sheetRef.current) return;
+    return activateModal(sheetRef.current, { onClose: () => onCloseRef.current() });
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className={styles['sheet-overlay']}
+      onClick={closeOnOverlayClick ? onClose : undefined}
+    >
+      <div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={[styles.sheet, styles[`sheet--${side}`], styles[`sheet--${size}`], className].filter(Boolean).join(' ')}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className={styles['sheet-header']}>
+          <h2 id={titleId} className={styles['sheet-title']}>{title}</h2>
+          <button type="button" className={styles['sheet-close']} onClick={onClose} aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </header>
+        {description && <p id={descriptionId} className={styles['sheet-description']}>{description}</p>}
+        <div className={styles['sheet-body']}>{children}</div>
+        {footer && <footer className={styles['sheet-footer']}>{footer}</footer>}
+      </div>
+    </div>,
+    getPortalRoot(),
+  );
+};
+
+Sheet.displayName = 'Sheet';

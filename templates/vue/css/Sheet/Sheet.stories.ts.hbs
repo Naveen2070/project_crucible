@@ -1,0 +1,50 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import Sheet from './Sheet.vue';
+
+const meta: Meta<typeof Sheet> = {
+  title: 'Crucible/{{name}}',
+  component: Sheet,
+  tags: ['autodocs'],
+  parameters: { layout: 'fullscreen' },
+  argTypes: {
+    side: { control: 'select', options: ['right', 'left', 'top', 'bottom'] },
+    size: { control: 'select', options: {{> shared/size-options}} },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Sheet>;
+
+const render = (args: Record<string, unknown>) => ({
+  components: { Sheet },
+  setup() {
+    const open = ref(false);
+    return { args, open };
+  },
+  template: `
+    <div style="padding: 24px">
+      <button type="button" @click="open = true">Open sheet</button>
+      <Sheet v-bind="args" title="Edit profile" description="Make changes to your profile here." :is-open="open" @close="open = false">
+        <p>Sheet content goes here.</p>
+        <template #footer><button type="button" @click="open = false">Save</button></template>
+      </Sheet>
+    </div>`,
+});
+
+export const Default: Story = {
+  args: { side: 'right', size: 'md' },
+  render,
+};
+
+export const Left: Story = { args: { side: 'left' }, render };
+export const Top: Story = { args: { side: 'top' }, render };
+export const Bottom: Story = { args: { side: 'bottom' }, render };
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { size: '{{this}}' },
+  render,
+};
+
+{{/each}}

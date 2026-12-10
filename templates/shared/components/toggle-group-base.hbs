@@ -1,0 +1,64 @@
+.toggle-group {
+  display: inline-flex;
+  align-items: stretch;
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  border-radius: var(--toggle-radius, {{tokens.componentTokens.toggleGroup.radius}});
+}
+
+.toggle-group--outline {
+  border: 1px solid var(--toggle-border, {{tokens.componentTokens.toggleGroup.borderColor}});
+}
+
+.toggle-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--toggle-height, {{tokens.componentTokens.toggleGroup.heightMd}});
+  padding: 0 var(--toggle-padding-x, {{tokens.componentTokens.toggleGroup.paddingX}});
+  border: 0;
+  background: transparent;
+  color: var(--toggle-color, {{tokens.componentTokens.toggleGroup.color}});
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.toggle-group--sm .toggle-item { --toggle-height: {{tokens.componentTokens.toggleGroup.heightSm}}; font-size: 0.8125rem; }
+.toggle-group--lg .toggle-item { --toggle-height: {{tokens.componentTokens.toggleGroup.heightLg}}; font-size: 1rem; }
+
+.toggle-item:first-child { border-radius: var(--toggle-radius, {{tokens.componentTokens.toggleGroup.radius}}) 0 0 var(--toggle-radius, {{tokens.componentTokens.toggleGroup.radius}}); }
+.toggle-item:last-child { border-radius: 0 var(--toggle-radius, {{tokens.componentTokens.toggleGroup.radius}}) var(--toggle-radius, {{tokens.componentTokens.toggleGroup.radius}}) 0; }
+.toggle-group--outline .toggle-item + .toggle-item { border-left: 1px solid var(--toggle-border, {{tokens.componentTokens.toggleGroup.borderColor}}); }
+
+{{#if features.hover}}
+.toggle-item:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--toggle-hover-bg, {{tokens.componentTokens.toggleGroup.hoverBg}});
+}
+{{/if}}
+
+.toggle-item[aria-pressed='true'] {
+  background: var(--toggle-pressed-bg, {{tokens.componentTokens.toggleGroup.pressedBg}});
+  color: var(--toggle-pressed-color, {{tokens.componentTokens.toggleGroup.pressedColor}});
+  font-weight: 600;
+}
+
+.toggle-item:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+{{#if a11y.focusRing}}
+.toggle-item:focus-visible {
+  outline: none;
+  position: relative;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+}
+{{/if}}
+
+{{#if a11y.reduceMotion}}
+@media (prefers-reduced-motion: reduce) {
+  .toggle-item { transition: none; }
+}
+{{/if}}

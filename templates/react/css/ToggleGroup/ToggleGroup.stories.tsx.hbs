@@ -1,0 +1,73 @@
+{{> react/stories-header}}
+  argTypes: {
+    variant: { control: 'select', options: {{> shared/variant-options}} },
+    size:    { control: 'select', options: {{> shared/size-options}} },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const options = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+  { value: 'justify', label: 'Justify', disabled: true },
+];
+
+const Single = (args: Partial<React.ComponentProps<typeof ToggleGroup>>) => {
+  const [value, setValue] = useState('center');
+  return (
+    <ToggleGroup
+      aria-label="Text alignment"
+      {...args}
+      type="single"
+      options={options}
+      value={value}
+      onValueChange={setValue}
+    />
+  );
+};
+
+const Multiple = (args: Partial<React.ComponentProps<typeof ToggleGroup>>) => {
+  const [value, setValue] = useState<string[]>(['left']);
+  return (
+    <ToggleGroup
+      aria-label="Text formatting"
+      {...args}
+      type="multiple"
+      options={options}
+      value={value}
+      onValueChange={setValue}
+    />
+  );
+};
+
+export const Default: Story = {
+  args: { variant: 'default', size: 'md' },
+  render: (args) => <Single {...args} />,
+};
+
+export const MultipleSelection: Story = {
+  args: { variant: 'default', size: 'md' },
+  render: (args) => <Multiple {...args} />,
+};
+
+{{#each variants}}
+{{#unless (eq this "default")}}
+export const {{capitalize this}}: Story = {
+  args: { variant: '{{this}}' },
+  render: (args) => <Single {...args} />,
+};
+
+{{/unless}}
+{{/each}}
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { size: '{{this}}' },
+  render: (args) => <Single {...args} />,
+};
+
+{{/each}}
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: (args) => <Single {...args} />,
+};

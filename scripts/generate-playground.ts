@@ -49,6 +49,8 @@ const COMPONENTS = [
   'Accordion',
   'DropdownMenu',
   'Pagination',
+  'ToggleGroup',
+  'Sheet',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

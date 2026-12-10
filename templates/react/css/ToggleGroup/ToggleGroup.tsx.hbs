@@ -1,0 +1,80 @@
+import React from 'react';
+{{> react/styles-import}}
+import { handleToggleKeydown, isPressed, toggleValue } from './utils/toggle-group';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+export interface ToggleGroupOption {
+  value: string;
+  label: React.ReactNode;
+  disabled?: boolean;
+  'aria-label'?: string;
+}
+
+interface ToggleGroupBaseProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  options: ToggleGroupOption[];
+  variant?: ToggleGroupVariant;
+  size?: ToggleGroupSize;
+  disabled?: boolean;
+}
+
+/** `single` keeps at most one item pressed; `multiple` any number. Give the group an aria-label. */
+export type ToggleGroupProps = ToggleGroupBaseProps &
+  (
+    | { type?: 'single'; value: string; onValueChange: (value: string) => void }
+    | { type: 'multiple'; value: string[]; onValueChange: (value: string[]) => void }
+  );
+
+export const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
+  (
+    {
+      options,
+      variant = 'default',
+      size = 'md',
+      disabled = false,
+      type = 'single',
+      value,
+      onValueChange,
+      className,
+      onKeyDown,
+      ...props
+    },
+    ref,
+  ) => {
+    const toggle = (item: string) =>
+      (onValueChange as (next: string | string[]) => void)(toggleValue(type, value, item));
+
+    return (
+      <div
+        ref={ref}
+        role="group"
+        className={[styles['toggle-group'], styles[`toggle-group--${variant}`], styles[`toggle-group--${size}`], className]
+          .filter(Boolean)
+          .join(' ')}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) handleToggleKeydown(event.nativeEvent, event.currentTarget);
+        }}
+        {...props}
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={styles['toggle-item']}
+            aria-pressed={isPressed(value, option.value)}
+            aria-label={option['aria-label']}
+            disabled={disabled || option.disabled}
+            onClick={() => toggle(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    );
+  },
+);
+
+ToggleGroup.displayName = 'ToggleGroup';

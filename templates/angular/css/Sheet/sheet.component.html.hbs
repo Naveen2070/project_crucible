@@ -1,0 +1,25 @@
+@if (isOpen) {
+  <div class="sheet-overlay" (click)="onOverlayClick()">
+    <div
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="titleId"
+      [attr.aria-describedby]="description ? descriptionId : null"
+      [class]="'sheet sheet--' + side + ' sheet--' + size"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="sheet-header">
+        <h2 [id]="titleId" class="sheet-title">\{{ title }}</h2>
+        <button type="button" class="sheet-close" aria-label="Close" (click)="onClose()">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </header>
+      @if (description) {
+        <p [id]="descriptionId" class="sheet-description">\{{ description }}</p>
+      }
+      <div class="sheet-body"><ng-content></ng-content></div>
+      <footer class="sheet-footer"><ng-content select="[sheet-footer]"></ng-content></footer>
+    </div>
+  </div>
+}

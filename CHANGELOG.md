@@ -18,6 +18,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`crucible restore`**: put back files saved under `.crucible/backups/` by `upgrade`
   (`--list`, `--from <timestamp>`, `--dry-run`, optional component filter).
 
+- **New components (React, Vue, Angular; css, scss, tailwind)**: `Pagination`, `ToggleGroup` and
+  `Sheet`.
+- **Shared headless primitives** in `templates/shared/utils`: `focusable`, `focus-trap`, `dismiss`
+  (Escape / outside press reach only the topmost layer), `scroll-lock` (reference counted, restores
+  the previous inline styles), `portal` and `modal` (all of the above in one call), plus
+  `pagination-range` and `toggle-group`. A component lists only the entry util in its manifest;
+  the utils it imports are copied with it.
+
 ### Fixed
 
 - `upgrade` recorded merged output as the manifest base, so a second run would overwrite your edits.
@@ -26,6 +34,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The React, Vue and Angular dialogs (all style systems) use the shared `modal` primitive.
+  `focus-trap-react` is no longer a peer dependency of the React dialog.
 - Presentational Angular components use `ChangeDetectionStrategy.OnPush`.
 
 ## [1.2.2] - 2026-08-29

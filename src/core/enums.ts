@@ -54,6 +54,8 @@ export const ComponentName = {
   Accordion: 'Accordion',
   DropdownMenu: 'DropdownMenu',
   Pagination: 'Pagination',
+  ToggleGroup: 'ToggleGroup',
+  Sheet: 'Sheet',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

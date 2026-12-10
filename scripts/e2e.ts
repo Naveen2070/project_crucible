@@ -70,6 +70,8 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'Accordion', sig: 'aria-expanded' },
   { name: 'DropdownMenu', sig: "role: 'menu'" },
   { name: 'Pagination', sig: 'aria-label="Pagination"' },
+  { name: 'ToggleGroup', sig: 'aria-pressed' },
+  { name: 'Sheet', sig: 'aria-modal' },
 ];
 
 function runCLI(args: string): string {
