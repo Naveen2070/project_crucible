@@ -1,0 +1,37 @@
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { snap, toPercent } from './utils/slider';
+
+export type SliderSize = {{> shared/size-types}};
+
+@Component({
+  selector: 'app-slider',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './slider.component.html',
+  styleUrls: ['./slider.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class SliderComponent {
+  /** Current value (use with [(value)]) */
+  @Input() value = 0;
+  @Input() min = 0;
+  @Input() max = 100;
+  @Input() step = 1;
+  @Input() size: SliderSize = 'md';
+  /** Show the current value next to the track */
+  @Input() showValue = false;
+  @Input() disabled = false;
+  /** Accessible name for the range input */
+  @Input() label: string | null = null;
+
+  @Output() valueChange = new EventEmitter<number>();
+
+  get fill(): string {
+    return `${toPercent(this.value, this.min, this.max)}%`;
+  }
+
+  onInput(event: Event) {
+    this.valueChange.emit(snap(Number((event.target as HTMLInputElement).value), this.min, this.max, this.step));
+  }
+}

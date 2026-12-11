@@ -51,6 +51,7 @@ const COMPONENTS = [
   'Pagination',
   'ToggleGroup',
   'Sheet',
+  'Slider',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

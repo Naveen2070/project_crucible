@@ -43,29 +43,32 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet])('%s templates', (name) => {
-  it('renders every framework × style without leftover handlebars or empty files', async () => {
-    for (const fw of WEB) {
-      for (const style of STYLES) {
-        const files = await render(name, fw, style);
-        expect(Object.keys(files).length, `${fw}/${style}`).toBeGreaterThan(0);
-        for (const [file, content] of Object.entries(files)) {
-          expect(content.trim().length, `${fw}/${style}/${file}`).toBeGreaterThan(0);
-          expect(content, `${fw}/${style}/${file}`).not.toMatch(/\{\{[#>/]/);
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider])(
+  '%s templates',
+  (name) => {
+    it('renders every framework × style without leftover handlebars or empty files', async () => {
+      for (const fw of WEB) {
+        for (const style of STYLES) {
+          const files = await render(name, fw, style);
+          expect(Object.keys(files).length, `${fw}/${style}`).toBeGreaterThan(0);
+          for (const [file, content] of Object.entries(files)) {
+            expect(content.trim().length, `${fw}/${style}/${file}`).toBeGreaterThan(0);
+            expect(content, `${fw}/${style}/${file}`).not.toMatch(/\{\{[#>/]/);
+          }
         }
       }
-    }
-  });
+    });
 
-  it('tailwind output ships no stylesheet; css and scss do', async () => {
-    const tw = await render(name, Framework.React, StyleSystem.Tailwind);
-    expect(Object.keys(tw).some((f) => f.includes('.module.'))).toBe(false);
-    const css = await render(name, Framework.React, StyleSystem.CSS);
-    expect(Object.keys(css).some((f) => f.endsWith('.module.css'))).toBe(true);
-    const scss = await render(name, Framework.React, StyleSystem.SCSS);
-    expect(Object.keys(scss).some((f) => f.endsWith('.module.scss'))).toBe(true);
-  });
-});
+    it('tailwind output ships no stylesheet; css and scss do', async () => {
+      const tw = await render(name, Framework.React, StyleSystem.Tailwind);
+      expect(Object.keys(tw).some((f) => f.includes('.module.'))).toBe(false);
+      const css = await render(name, Framework.React, StyleSystem.CSS);
+      expect(Object.keys(css).some((f) => f.endsWith('.module.css'))).toBe(true);
+      const scss = await render(name, Framework.React, StyleSystem.SCSS);
+      expect(Object.keys(scss).some((f) => f.endsWith('.module.scss'))).toBe(true);
+    });
+  },
+);
 
 describe('ToggleGroup specifics', () => {
   it('uses aria-pressed and the shared helpers in every framework', async () => {
@@ -104,5 +107,24 @@ describe('Sheet specifics', () => {
       expect(css['Sheet.module.css']).toContain(`.sheet--${side}`);
     }
     expect(css['Sheet.module.css']).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('Slider specifics', () => {
+  it('is a native range input with the fill variable wired in every framework', async () => {
+    for (const fw of WEB) {
+      const files = await render(ComponentName.Slider, fw, StyleSystem.CSS);
+      const joined = Object.values(files).join('\n');
+      expect(joined, fw).toContain('type="range"');
+      expect(joined, fw).toContain('--slider-fill');
+      expect(joined, fw).toContain("from './utils/slider'");
+    }
+  });
+
+  it('css ships both WebKit and Firefox thumb/track styling', async () => {
+    const css = await render(ComponentName.Slider, Framework.React, StyleSystem.CSS);
+    expect(css['Slider.module.css']).toContain('::-webkit-slider-thumb');
+    expect(css['Slider.module.css']).toContain('::-moz-range-thumb');
+    expect(css['Slider.module.css']).toContain('::-moz-range-progress');
   });
 });

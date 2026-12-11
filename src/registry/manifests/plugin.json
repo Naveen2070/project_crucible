@@ -33,7 +33,8 @@
     "components/dropdown-menu.json",
     "components/pagination.json",
     "components/toggle-group.json",
-    "components/sheet.json"
+    "components/sheet.json",
+    "components/slider.json"
   ],
   "frameworks": [
     "frameworks/react.json",

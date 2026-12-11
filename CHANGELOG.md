@@ -18,12 +18,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **`crucible restore`**: put back files saved under `.crucible/backups/` by `upgrade`
   (`--list`, `--from <timestamp>`, `--dry-run`, optional component filter).
 
-- **New components (React, Vue, Angular; css, scss, tailwind)**: `Pagination`, `ToggleGroup` and
-  `Sheet`.
+- **New components (React, Vue, Angular; css, scss, tailwind)**: `Pagination`, `ToggleGroup`,
+  `Sheet` and `Slider` (a styled native range input, so keyboard and screen-reader behaviour is the
+  browser's own).
 - **Shared headless primitives** in `templates/shared/utils`: `focusable`, `focus-trap`, `dismiss`
   (Escape / outside press reach only the topmost layer), `scroll-lock` (reference counted, restores
   the previous inline styles), `portal` and `modal` (all of the above in one call), plus
-  `pagination-range` and `toggle-group`. A component lists only the entry util in its manifest;
+  `pagination-range`, `toggle-group` and `slider` helpers. A component lists only the entry util in its manifest;
   the utils it imports are copied with it.
 
 ### Fixed

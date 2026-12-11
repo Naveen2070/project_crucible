@@ -1,0 +1,42 @@
+{{> react/stories-header}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    min: { control: 'number' },
+    max: { control: 'number' },
+    step: { control: 'number' },
+    showValue: { control: 'boolean' },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const Controlled = (args: Partial<React.ComponentProps<typeof Slider>>) => {
+  const [value, setValue] = useState(40);
+  return (
+    <div style=\{{ width: 320 }}>
+      <Slider aria-label="Volume" {...args} value={value} onValueChange={setValue} />
+    </div>
+  );
+};
+
+export const Default: Story = {
+  args: { size: 'md', showValue: true },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Stepped: Story = {
+  args: { step: 10, showValue: true },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { disabled: true, showValue: true },
+  render: (args) => <Controlled {...args} />,
+};
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { size: '{{this}}' },
+  render: (args) => <Controlled {...args} />,
+};
+
+{{/each}}

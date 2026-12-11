@@ -56,6 +56,7 @@ export const ComponentName = {
   Pagination: 'Pagination',
   ToggleGroup: 'ToggleGroup',
   Sheet: 'Sheet',
+  Slider: 'Slider',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

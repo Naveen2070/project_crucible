@@ -1,0 +1,47 @@
+import React from 'react';
+{{> react/styles-import}}
+import { snap, toPercent } from './utils/slider';
+
+export type SliderSize = {{> shared/size-types}};
+
+export interface SliderProps
+  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'size' | 'type'> {
+  value: number;
+  onValueChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  size?: SliderSize;
+  /** Show the current value next to the track */
+  showValue?: boolean;
+  /** Give the slider an accessible name with aria-label or aria-labelledby */
+}
+
+export const Slider = React.forwardRef<HTMLInputElement, SliderProps>(
+  (
+    { value, onValueChange, min = 0, max = 100, step = 1, size = 'md', showValue = false, className, style, ...props },
+    ref,
+  ) => {
+    const fill = `${toPercent(value, min, max)}%`;
+
+    return (
+      <div className={[styles.slider, styles[`slider--${size}`], className].filter(Boolean).join(' ')}>
+        <input
+          ref={ref}
+          type="range"
+          className={styles['slider-input']}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(event) => onValueChange(snap(Number(event.target.value), min, max, step))}
+          style=\{{ ['--slider-fill' as string]: fill, ...style }}
+          {...props}
+        />
+        {showValue && <output className={styles['slider-value']} aria-hidden="true">{value}</output>}
+      </div>
+    );
+  },
+);
+
+Slider.displayName = 'Slider';
