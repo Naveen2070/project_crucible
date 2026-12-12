@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { handleToggleKeydown, isPressed, toggleValue } from './utils/toggle-group';
 import type { ToggleType, ToggleValue } from './utils/toggle-group';
@@ -22,23 +22,21 @@ export interface ToggleGroupOption {
 })
 export class ToggleGroupComponent {
   /** `single` keeps at most one item pressed; `multiple` any number (use with [(value)]) */
-  @Input() type: ToggleType = 'single';
-  @Input() value: ToggleValue = '';
-  @Input() options: ToggleGroupOption[] = [];
-  @Input() variant: ToggleGroupVariant = 'default';
-  @Input() size: ToggleGroupSize = 'md';
-  @Input() disabled = false;
+  readonly type = input<ToggleType>('single');
+  readonly value = model<ToggleValue>('');
+  readonly options = input<ToggleGroupOption[]>([]);
+  readonly variant = input<ToggleGroupVariant>('default');
+  readonly size = input<ToggleGroupSize>('md');
+  readonly disabled = input(false);
   /** Set to label the group for assistive tech */
-  @Input() label: string | null = null;
-
-  @Output() valueChange = new EventEmitter<ToggleValue>();
+  readonly label = input<string | null>(null);
 
   pressed(item: string): boolean {
-    return isPressed(this.value, item);
+    return isPressed(this.value(), item);
   }
 
   toggle(item: string) {
-    this.valueChange.emit(toggleValue(this.type, this.value, item));
+    this.value.set(toggleValue(this.type(), this.value(), item));
   }
 
   onKeydown(event: KeyboardEvent) {
@@ -59,7 +57,7 @@ export class ToggleGroupComponent {
     'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[var(--color-primary)] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
 
   itemClassList(): string {
-    const outline = this.variant === 'outline' ? ' border-l border-[var(--color-border)] first:border-l-0' : '';
-    return `${this.itemClasses} ${this.sizeClasses[this.size]}${outline}`;
+    const outline = this.variant() === 'outline' ? ' border-l border-[var(--color-border)] first:border-l-0' : '';
+    return `${this.itemClasses} ${this.sizeClasses[this.size()]}${outline}`;
   }
 }

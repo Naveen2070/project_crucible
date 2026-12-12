@@ -73,7 +73,7 @@ describe('Pagination templates', () => {
     const css = await render(Framework.Angular, StyleSystem.CSS);
     expect(css['pagination.component.ts']).toContain('ChangeDetectionStrategy.OnPush');
     expect(css['pagination.component.ts']).toContain("styleUrls: ['./pagination.component.css']");
-    expect(css['pagination.component.html']).toContain('(click)="go(page + 1)"');
+    expect(css['pagination.component.html']).toContain('(click)="go(page() + 1)"');
     const scss = await render(Framework.Angular, StyleSystem.SCSS);
     expect(scss['pagination.component.ts']).toContain("pagination.component.scss'");
     expect(scss['pagination.component.scss']).toContain('.pagination-list');

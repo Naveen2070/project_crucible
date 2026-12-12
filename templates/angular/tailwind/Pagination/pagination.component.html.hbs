@@ -1,20 +1,20 @@
-@if (entries.length > 0) {
-  <nav aria-label="Pagination" [class]="sizeClasses[size]">
+@if (entries().length > 0) {
+  <nav aria-label="Pagination" [class]="sizeClasses[size()]">
     <ul class="flex flex-wrap items-center gap-1 m-0 p-0 list-none">
       <li>
-        <button type="button" [class]="buttonClasses" [disabled]="disabled || page <= 1" aria-label="Previous page" (click)="go(page - 1)">
+        <button type="button" [class]="buttonClasses" [disabled]="disabled() || page() <= 1" aria-label="Previous page" (click)="go(page() - 1)">
           <span aria-hidden="true">&lsaquo;</span>
         </button>
       </li>
-      @for (entry of entries; track entry.key) {
+      @for (entry of entries(); track entry.key) {
         @if (entry.value !== null) {
           <li>
             <button
               type="button"
               [class]="buttonClasses"
-              [disabled]="disabled"
+              [disabled]="disabled()"
               [attr.aria-label]="'Page ' + entry.value"
-              [attr.aria-current]="entry.value === page ? 'page' : null"
+              [attr.aria-current]="entry.value === page() ? 'page' : null"
               (click)="go(entry.value)"
             >
               \{{ entry.value }}
@@ -25,7 +25,7 @@
         }
       }
       <li>
-        <button type="button" [class]="buttonClasses" [disabled]="disabled || page >= pageCount" aria-label="Next page" (click)="go(page + 1)">
+        <button type="button" [class]="buttonClasses" [disabled]="disabled() || page() >= pageCount()" aria-label="Next page" (click)="go(page() + 1)">
           <span aria-hidden="true">&rsaquo;</span>
         </button>
       </li>

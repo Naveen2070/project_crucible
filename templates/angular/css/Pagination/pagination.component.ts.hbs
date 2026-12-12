@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { getPaginationRange } from './utils/pagination-range';
 
@@ -18,28 +18,24 @@ interface PageEntry {
   templateUrl: './pagination.component.html',
   styleUrls: ['./pagination.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
-export class PaginationComponent implements OnChanges {
+export class PaginationComponent {
   /** Current page, 1-based (use with [(page)]) */
-  @Input() page = 1;
-  @Input() pageCount = 1;
-  @Input() siblingCount = 1;
-  @Input() boundaryCount = 1;
-  @Input() disabled = false;
-  @Input() size: PaginationSize = 'md';
+  readonly page = model(1);
+  readonly pageCount = input(1);
+  readonly siblingCount = input(1);
+  readonly boundaryCount = input(1);
+  readonly disabled = input(false);
+  readonly size = input<PaginationSize>('md');
 
-  @Output() pageChange = new EventEmitter<number>();
-
-  entries: PageEntry[] = [];
-
-  ngOnChanges() {
-    this.entries = getPaginationRange(this.page, this.pageCount, {
-      siblingCount: this.siblingCount,
-      boundaryCount: this.boundaryCount,
-    }).map((item) => ({ value: typeof item === 'number' ? item : null, key: String(item) }));
-  }
+  readonly entries = computed<PageEntry[]>(() =>
+    getPaginationRange(this.page(), this.pageCount(), {
+      siblingCount: this.siblingCount(),
+      boundaryCount: this.boundaryCount(),
+    }).map((item) => ({ value: typeof item === 'number' ? item : null, key: String(item) })),
+  );
 
   go(next: number) {
-    if (this.disabled || next < 1 || next > this.pageCount || next === this.page) return;
-    this.pageChange.emit(next);
+    if (this.disabled() || next < 1 || next > this.pageCount() || next === this.page()) return;
+    this.page.set(next);
   }
 }

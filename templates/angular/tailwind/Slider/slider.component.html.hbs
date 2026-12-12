@@ -1,17 +1,17 @@
-<div [class]="'flex items-center gap-3 w-full ' + sizeClasses[size]">
+<div [class]="'flex items-center gap-3 w-full ' + sizeClasses[size()]">
   <input
     type="range"
     [class]="inputClasses"
-    [min]="min"
-    [max]="max"
-    [step]="step"
-    [value]="value"
-    [disabled]="disabled"
-    [attr.aria-label]="label"
-    [style.--slider-fill]="fill"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [attr.aria-label]="label()"
+    [style.--slider-fill]="fill()"
     (input)="onInput($event)"
   />
-  @if (showValue) {
-    <output class="min-w-[3ch] text-right text-sm tabular-nums text-[var(--color-text)]" aria-hidden="true">\{{ value }}</output>
+  @if (showValue()) {
+    <output class="min-w-[3ch] text-right text-sm tabular-nums text-[var(--color-text)]" aria-hidden="true">\{{ value() }}</output>
   }
 </div>

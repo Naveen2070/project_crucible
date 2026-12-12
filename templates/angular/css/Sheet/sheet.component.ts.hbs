@@ -1,14 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
-  EventEmitter,
-  Input,
-  OnChanges,
-  OnDestroy,
-  Output,
-  SimpleChanges,
+  effect,
   inject,
+  input,
+  output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { activateModal } from './utils/modal';
@@ -26,49 +24,50 @@ export type SheetSize = {{> shared/size-types}};
   templateUrl: './sheet.component.html',
   styleUrls: ['./sheet.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
-export class SheetComponent implements OnChanges, OnDestroy {
+export class SheetComponent {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private deactivate: (() => void) | null = null;
 
-  @Input() isOpen = false;
-  @Input() title = '';
-  @Input() description = '';
+  readonly isOpen = input(false);
+  readonly title = input('');
+  readonly description = input('');
   /** Edge the sheet slides in from */
-  @Input() side: SheetSide = 'right';
-  @Input() size: SheetSize = 'md';
+  readonly side = input<SheetSide>('right');
+  readonly size = input<SheetSize>('md');
   /** Close when the backdrop is clicked */
-  @Input() closeOnOverlayClick = true;
+  readonly closeOnOverlayClick = input(true);
 
-  @Output() close = new EventEmitter<void>();
+  readonly close = output<void>();
 
-  titleId = `sheet-title-${++uid}`;
-  descriptionId = `sheet-desc-${++uid}`;
+  readonly titleId = `sheet-title-${++uid}`;
+  readonly descriptionId = `sheet-desc-${++uid}`;
+
+  constructor() {
+    // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+    effect((onCleanup) => {
+      if (!this.isOpen()) return;
+      let cancelled = false;
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const sheet = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (sheet && !cancelled) this.deactivate = activateModal(sheet, { onClose: () => this.onClose() });
+      });
+      onCleanup(() => {
+        cancelled = true;
+        this.release();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.release());
+  }
 
   onClose() {
     this.close.emit();
   }
 
   onOverlayClick() {
-    if (this.closeOnOverlayClick) this.onClose();
+    if (this.closeOnOverlayClick()) this.onClose();
   }
 
-  ngOnChanges(changes: SimpleChanges) {
-    if (!changes['isOpen']) return;
-    this.release();
-    if (this.isOpen) {
-      // Wait for the @if block to render before moving focus into it.
-      queueMicrotask(() => {
-        const sheet = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
-        if (sheet && this.isOpen) this.deactivate = activateModal(sheet, { onClose: () => this.onClose() });
-      });
-    }
-  }
-
-  ngOnDestroy() {
-    this.release();
-  }
-
-  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
   private release() {
     this.deactivate?.();
     this.deactivate = null;

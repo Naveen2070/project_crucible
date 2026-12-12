@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { snap, toPercent } from './utils/slider';
 
@@ -13,25 +13,22 @@ export type SliderSize = {{> shared/size-types}};
 })
 export class SliderComponent {
   /** Current value (use with [(value)]) */
-  @Input() value = 0;
-  @Input() min = 0;
-  @Input() max = 100;
-  @Input() step = 1;
-  @Input() size: SliderSize = 'md';
+  readonly value = model(0);
+  readonly min = input(0);
+  readonly max = input(100);
+  readonly step = input(1);
+  readonly size = input<SliderSize>('md');
   /** Show the current value next to the track */
-  @Input() showValue = false;
-  @Input() disabled = false;
+  readonly showValue = input(false);
+  readonly disabled = input(false);
   /** Accessible name for the range input */
-  @Input() label: string | null = null;
+  readonly label = input<string | null>(null);
 
-  @Output() valueChange = new EventEmitter<number>();
-
-  get fill(): string {
-    return `${toPercent(this.value, this.min, this.max)}%`;
-  }
+  readonly fill = computed(() => `${toPercent(this.value(), this.min(), this.max())}%`);
 
   onInput(event: Event) {
-    this.valueChange.emit(snap(Number((event.target as HTMLInputElement).value), this.min, this.max, this.step));
+    const raw = Number((event.target as HTMLInputElement).value);
+    this.value.set(snap(raw, this.min(), this.max(), this.step()));
   }
 
   readonly sizeClasses: Record<SliderSize, string> = {
