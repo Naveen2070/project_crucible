@@ -485,7 +485,6 @@ export type SwitchSize = 'sm' | 'md' | 'lg';
 
 interface Props {
   id?:         string;
-  modelValue?: boolean;
   label?:      string;
   size?:       SwitchSize;
   disabled?:   boolean;
@@ -493,20 +492,19 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   id: '',
-  modelValue: false,
   label: '',
   size: 'md',
   disabled: false,
 });
 
-const emit = defineEmits(['update:modelValue']);
+const model = defineModel<boolean>({ default: false });
 
 const generatedId = \`switch-\${useId()}\`;
 const switchId = computed(() => props.id || generatedId);
 
 const toggle = () => {
   if (props.disabled) return;
-  emit('update:modelValue', !props.modelValue);
+  model.value = !model.value;
 };
 </script>
 
@@ -516,10 +514,10 @@ const toggle = () => {
       type="button"
       role="switch"
       :id="switchId"
-      :aria-checked="modelValue"
+      :aria-checked="model"
       :aria-label="label || undefined"
       :disabled="disabled"
-      :class="['switch', \`switch--\${size}\`, { 'switch--checked': modelValue }]"
+      :class="['switch', \`switch--\${size}\`, { 'switch--checked': model }]"
       @click="toggle"
     >
       <span class="thumb" aria-hidden="true" />

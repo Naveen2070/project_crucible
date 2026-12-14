@@ -15,7 +15,6 @@ export interface ToggleGroupOption {
 interface Props {
   /** `single` keeps at most one item pressed; `multiple` any number (use with v-model) */
   type?: ToggleType;
-  modelValue?: ToggleValue;
   options: ToggleGroupOption[];
   variant?: ToggleGroupVariant;
   size?: ToggleGroupSize;
@@ -24,15 +23,14 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   type: 'single',
-  modelValue: '',
   variant: 'default',
   size: 'md',
   disabled: false,
 });
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: ToggleValue): void }>();
+const model = defineModel<ToggleValue>({ default: '' });
 
-const toggle = (item: string) => emit('update:modelValue', toggleValue(props.type, props.modelValue, item));
+const toggle = (item: string) => (model.value = toggleValue(props.type, model.value, item));
 
 const onKeydown = (event: KeyboardEvent) =>
   handleToggleKeydown(event, event.currentTarget as HTMLElement);
@@ -59,7 +57,7 @@ const ITEM =
       :key="option.value"
       type="button"
       :class="[ITEM, SIZE_CLASSES[size], variant === 'outline' ? 'border-l border-[var(--color-border)] first:border-l-0' : '']"
-      :aria-pressed="isPressed(modelValue, option.value)"
+      :aria-pressed="isPressed(model, option.value)"
       :aria-label="option.ariaLabel"
       :disabled="disabled || option.disabled"
       @click="toggle(option.value)"

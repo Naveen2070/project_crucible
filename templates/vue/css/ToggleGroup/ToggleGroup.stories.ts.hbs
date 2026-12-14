@@ -23,7 +23,7 @@ const options = [
   { value: 'justify', label: 'Justify', disabled: true },
 ];
 
-const render = (initial: string | string[], type: 'single' | 'multiple') => (args: Record<string, unknown>) => ({
+const render = (initial: string | string[], type: 'single' | 'multiple') => (args: Record<string, any>) => ({
   components: { ToggleGroup },
   setup() {
     const value = ref(initial);

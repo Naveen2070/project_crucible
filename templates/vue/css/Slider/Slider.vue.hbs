@@ -6,7 +6,6 @@ export type SliderSize = {{> shared/size-types}};
 
 interface Props {
   /** Current value (use with v-model) */
-  modelValue: number;
   min?: number;
   max?: number;
   step?: number;
@@ -30,12 +29,12 @@ const props = withDefaults(defineProps<Props>(), {
   labelledby: undefined,
 });
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: number): void }>();
+const model = defineModel<number>({ required: true });
 
-const fill = computed(() => `${toPercent(props.modelValue, props.min, props.max)}%`);
+const fill = computed(() => `${toPercent(model.value, props.min, props.max)}%`);
 
 const onInput = (event: Event) =>
-  emit('update:modelValue', snap(Number((event.target as HTMLInputElement).value), props.min, props.max, props.step));
+  (model.value = snap(Number((event.target as HTMLInputElement).value), props.min, props.max, props.step));
 </script>
 
 <template>
@@ -46,14 +45,14 @@ const onInput = (event: Event) =>
       :min="min"
       :max="max"
       :step="step"
-      :value="modelValue"
+      :value="model"
       :disabled="disabled"
       :aria-label="label"
       :aria-labelledby="labelledby"
       :style="{ '--slider-fill': fill }"
       @input="onInput"
     />
-    <output v-if="showValue" class="slider-value" aria-hidden="true">\{{ modelValue }}</output>
+    <output v-if="showValue" class="slider-value" aria-hidden="true">\{{ model }}</output>
   </div>
 </template>
 

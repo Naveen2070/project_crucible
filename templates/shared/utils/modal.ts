@@ -1,5 +1,5 @@
 import { createDismiss } from './dismiss';
-import { createFocusTrap, FocusTrapOptions } from './focus-trap';
+import { createFocusTrap, type FocusTrapOptions } from './focus-trap';
 import { lockScroll } from './scroll-lock';
 
 export interface ModalOptions extends FocusTrapOptions {

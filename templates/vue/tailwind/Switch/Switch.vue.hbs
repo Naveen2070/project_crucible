@@ -5,7 +5,6 @@ export type SwitchSize = {{> shared/size-types}};
 
 interface Props {
   id?:         string;
-  modelValue?: boolean;
   label?:      string;
   size?:       SwitchSize;
   disabled?:   boolean;
@@ -13,13 +12,12 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   id: '',
-  modelValue: false,
   label: '',
   size: 'md',
   disabled: false,
 });
 
-const emit = defineEmits(['update:modelValue']);
+const model = defineModel<boolean>({ default: false });
 
 const generatedId = {{#if vueUseId}}`switch-${useId()}`{{else}}`switch-${getCurrentInstance()?.uid ?? 0}`{{/if}};
 const switchId = computed(() => props.id || generatedId);
@@ -46,19 +44,19 @@ const trackClass = computed(() => [
   'relative inline-flex items-center shrink-0 p-0 border-none rounded-full cursor-pointer transition-colors',
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]',
   'disabled:opacity-60 disabled:cursor-not-allowed',
-  props.modelValue ? 'bg-[var(--switch-track-on,var(--color-primary))]' : 'bg-[var(--switch-track-off,var(--color-secondary))]',
+  model.value ? 'bg-[var(--switch-track-on,var(--color-primary))]' : 'bg-[var(--switch-track-off,var(--color-secondary))]',
   trackClasses[props.size],
 ]);
 
 const thumbClass = computed(() => [
   'absolute left-0.5 rounded-full bg-[var(--switch-thumb,#fff)] shadow transition-transform',
   thumbClasses[props.size],
-  props.modelValue ? thumbTranslate[props.size] : 'translate-x-0',
+  model.value ? thumbTranslate[props.size] : 'translate-x-0',
 ]);
 
 const toggle = () => {
   if (props.disabled) return;
-  emit('update:modelValue', !props.modelValue);
+  model.value = !model.value;
 };
 </script>
 
@@ -68,7 +66,7 @@ const toggle = () => {
       type="button"
       role="switch"
       :id="switchId"
-      :aria-checked="modelValue"
+      :aria-checked="model"
       :aria-label="label || undefined"
       :disabled="disabled"
       :class="trackClass"

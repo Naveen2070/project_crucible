@@ -454,7 +454,6 @@ export type CheckboxSize    = 'sm' | 'md' | 'lg';
 
 interface Props {
   id?:            string;
-  modelValue?:    boolean;
   label?:         string;
   variant?:       CheckboxVariant;
   size?:          CheckboxSize;
@@ -465,7 +464,6 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   id: '',
-  modelValue: false,
   label: '',
   variant: 'default',
   size: 'md',
@@ -474,7 +472,7 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
 });
 
-const emit = defineEmits(['update:modelValue']);
+const model = defineModel<boolean>({ default: false });
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const generatedId = \`checkbox-\${useId()}\`;
@@ -491,7 +489,7 @@ watch(
 );
 
 const onChange = (event: Event) => {
-  emit('update:modelValue', (event.target as HTMLInputElement).checked);
+  model.value = (event.target as HTMLInputElement).checked;
 };
 </script>
 
@@ -503,7 +501,7 @@ const onChange = (event: Event) => {
         type="checkbox"
         :id="checkboxId"
         :class="['checkbox', \`checkbox--\${size}\`, { 'checkbox--error': isError }]"
-        :checked="modelValue"
+        :checked="model"
         :disabled="disabled"
         :aria-invalid="isError"
         :aria-describedby="error ? errorId : undefined"

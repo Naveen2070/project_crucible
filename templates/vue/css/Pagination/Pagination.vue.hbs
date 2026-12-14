@@ -5,8 +5,6 @@ import { getPaginationRange } from './utils/pagination-range';
 export type PaginationSize = {{> shared/size-types}};
 
 interface Props {
-  /** Current page, 1-based (use with v-model:page) */
-  page: number;
   /** Total number of pages */
   pageCount: number;
   siblingCount?: number;
@@ -22,21 +20,21 @@ const props = withDefaults(defineProps<Props>(), {
   size: 'md',
 });
 
-const emit = defineEmits<{
-  (e: 'update:page', page: number): void;
-  (e: 'change', page: number): void;
-}>();
+/** Current page, 1-based */
+const page = defineModel<number>('page', { required: true });
+
+const emit = defineEmits<{ (e: 'change', page: number): void }>();
 
 const items = computed(() =>
-  getPaginationRange(props.page, props.pageCount, {
+  getPaginationRange(page.value, props.pageCount, {
     siblingCount: props.siblingCount,
     boundaryCount: props.boundaryCount,
   }),
 );
 
 const go = (next: number) => {
-  if (props.disabled || next < 1 || next > props.pageCount || next === props.page) return;
-  emit('update:page', next);
+  if (props.disabled || next < 1 || next > props.pageCount || next === page.value) return;
+  page.value = next;
   emit('change', next);
 };
 </script>

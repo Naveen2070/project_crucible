@@ -19,7 +19,7 @@ const meta: Meta<typeof Slider> = {
 export default meta;
 type Story = StoryObj<typeof Slider>;
 
-const render = (args: Record<string, unknown>) => ({
+const render = (args: Record<string, any>) => ({
   components: { Slider },
   setup() {
     const value = ref(40);

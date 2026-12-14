@@ -53465,45 +53465,47 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
 </script>
 
 <template>
-  <slot name="overlay" :close="onClose" :isOpen="isOpen">
-    <div v-if="isOpen" class="dialog-overlay" @click="onClose">
-      <slot name="content">
-        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
-          <slot name="header">
-            <header class="dialog-header">
-              <slot name="title">
-                <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
-              </slot>
-              <slot name="description">
-                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
-                  <slot name="description-content" />
-                </p>
-              </slot>
-              <slot name="close">
-                <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
-                  &times;
-                </button>
-              </slot>
-            </header>
-          </slot>
+  <Teleport to="body">
+    <slot name="overlay" :close="onClose" :isOpen="isOpen">
+      <div v-if="isOpen" class="dialog-overlay" @click="onClose">
+        <slot name="content">
+          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
+            <slot name="header">
+              <header class="dialog-header">
+                <slot name="title">
+                  <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
+                </slot>
+                <slot name="description">
+                  <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
+                    <slot name="description-content" />
+                  </p>
+                </slot>
+                <slot name="close">
+                  <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
+                    &times;
+                  </button>
+                </slot>
+              </header>
+            </slot>
           
-          <slot name="body">
-            <div class="dialog-body">
-              <slot />
-            </div>
-          </slot>
+            <slot name="body">
+              <div class="dialog-body">
+                <slot />
+              </div>
+            </slot>
           
-          <slot name="footer" v-if="$slots.footer">
-            <footer class="dialog-footer">
-              <slot name="footer-content">
-                <slot name="footer" />
-              </slot>
-            </footer>
-          </slot>
-        </div>
-      </slot>
-    </div>
-  </slot>
+            <slot name="footer" v-if="$slots.footer">
+              <footer class="dialog-footer">
+                <slot name="footer-content">
+                  <slot name="footer" />
+                </slot>
+              </footer>
+            </slot>
+          </div>
+        </slot>
+      </div>
+    </slot>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -58263,45 +58265,47 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
 </script>
 
 <template>
-  <slot name="overlay" :close="onClose" :isOpen="isOpen">
-    <div v-if="isOpen" class="dialog-overlay" @click="onClose">
-      <slot name="content">
-        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
-          <slot name="header">
-            <header class="dialog-header">
-              <slot name="title">
-                <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
-              </slot>
-              <slot name="description">
-                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
-                  <slot name="description-content" />
-                </p>
-              </slot>
-              <slot name="close">
-                <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
-                  &times;
-                </button>
-              </slot>
-            </header>
-          </slot>
+  <Teleport to="body">
+    <slot name="overlay" :close="onClose" :isOpen="isOpen">
+      <div v-if="isOpen" class="dialog-overlay" @click="onClose">
+        <slot name="content">
+          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
+            <slot name="header">
+              <header class="dialog-header">
+                <slot name="title">
+                  <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
+                </slot>
+                <slot name="description">
+                  <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
+                    <slot name="description-content" />
+                  </p>
+                </slot>
+                <slot name="close">
+                  <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
+                    &times;
+                  </button>
+                </slot>
+              </header>
+            </slot>
           
-          <slot name="body">
-            <div class="dialog-body">
-              <slot />
-            </div>
-          </slot>
+            <slot name="body">
+              <div class="dialog-body">
+                <slot />
+              </div>
+            </slot>
           
-          <slot name="footer" v-if="$slots.footer">
-            <footer class="dialog-footer">
-              <slot name="footer-content">
-                <slot name="footer" />
-              </slot>
-            </footer>
-          </slot>
-        </div>
-      </slot>
-    </div>
-  </slot>
+            <slot name="footer" v-if="$slots.footer">
+              <footer class="dialog-footer">
+                <slot name="footer-content">
+                  <slot name="footer" />
+                </slot>
+              </footer>
+            </slot>
+          </div>
+        </slot>
+      </div>
+    </slot>
+  </Teleport>
 </template>
 
 <style scoped lang="scss">
@@ -66550,45 +66554,47 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
 </script>
 
 <template>
-  <slot name="overlay" :close="onClose" :isOpen="isOpen">
-    <div v-if="isOpen" class="dialog-overlay" @click="onClose">
-      <slot name="content">
-        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
-          <slot name="header">
-            <header class="dialog-header">
-              <slot name="title">
-                <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
-              </slot>
-              <slot name="description">
-                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
-                  <slot name="description-content" />
-                </p>
-              </slot>
-              <slot name="close">
-                <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
-                  &times;
-                </button>
-              </slot>
-            </header>
-          </slot>
+  <Teleport to="body">
+    <slot name="overlay" :close="onClose" :isOpen="isOpen">
+      <div v-if="isOpen" class="dialog-overlay" @click="onClose">
+        <slot name="content">
+          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
+            <slot name="header">
+              <header class="dialog-header">
+                <slot name="title">
+                  <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
+                </slot>
+                <slot name="description">
+                  <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
+                    <slot name="description-content" />
+                  </p>
+                </slot>
+                <slot name="close">
+                  <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
+                    &times;
+                  </button>
+                </slot>
+              </header>
+            </slot>
           
-          <slot name="body">
-            <div class="dialog-body">
-              <slot />
-            </div>
-          </slot>
+            <slot name="body">
+              <div class="dialog-body">
+                <slot />
+              </div>
+            </slot>
           
-          <slot name="footer" v-if="$slots.footer">
-            <footer class="dialog-footer">
-              <slot name="footer-content">
-                <slot name="footer" />
-              </slot>
-            </footer>
-          </slot>
-        </div>
-      </slot>
-    </div>
-  </slot>
+            <slot name="footer" v-if="$slots.footer">
+              <footer class="dialog-footer">
+                <slot name="footer-content">
+                  <slot name="footer" />
+                </slot>
+              </footer>
+            </slot>
+          </div>
+        </slot>
+      </div>
+    </slot>
+  </Teleport>
 </template>
 
 <style scoped>
@@ -71348,45 +71354,47 @@ const descriptionId = \`dialog-desc-\${useId()}\`;
 </script>
 
 <template>
-  <slot name="overlay" :close="onClose" :isOpen="isOpen">
-    <div v-if="isOpen" class="dialog-overlay" @click="onClose">
-      <slot name="content">
-        <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
-          <slot name="header">
-            <header class="dialog-header">
-              <slot name="title">
-                <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
-              </slot>
-              <slot name="description">
-                <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
-                  <slot name="description-content" />
-                </p>
-              </slot>
-              <slot name="close">
-                <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
-                  &times;
-                </button>
-              </slot>
-            </header>
-          </slot>
+  <Teleport to="body">
+    <slot name="overlay" :close="onClose" :isOpen="isOpen">
+      <div v-if="isOpen" class="dialog-overlay" @click="onClose">
+        <slot name="content">
+          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
+            <slot name="header">
+              <header class="dialog-header">
+                <slot name="title">
+                  <h2 :id="titleId" v-if="title" class="dialog-title">{{title}}</h2>
+                </slot>
+                <slot name="description">
+                  <p v-if="hasDescription" :id="descriptionId" class="dialog-description">
+                    <slot name="description-content" />
+                  </p>
+                </slot>
+                <slot name="close">
+                  <button type="button" class="dialog-close" @click="onClose" aria-label="Close Dialog">
+                    &times;
+                  </button>
+                </slot>
+              </header>
+            </slot>
           
-          <slot name="body">
-            <div class="dialog-body">
-              <slot />
-            </div>
-          </slot>
+            <slot name="body">
+              <div class="dialog-body">
+                <slot />
+              </div>
+            </slot>
           
-          <slot name="footer" v-if="$slots.footer">
-            <footer class="dialog-footer">
-              <slot name="footer-content">
-                <slot name="footer" />
-              </slot>
-            </footer>
-          </slot>
-        </div>
-      </slot>
-    </div>
-  </slot>
+            <slot name="footer" v-if="$slots.footer">
+              <footer class="dialog-footer">
+                <slot name="footer-content">
+                  <slot name="footer" />
+                </slot>
+              </footer>
+            </slot>
+          </div>
+        </slot>
+      </div>
+    </slot>
+  </Teleport>
 </template>
 
 <style scoped lang="scss">

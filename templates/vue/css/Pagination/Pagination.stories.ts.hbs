@@ -17,7 +17,7 @@ const meta: Meta<typeof Pagination> = {
 export default meta;
 type Story = StoryObj<typeof Pagination>;
 
-const controlled = (args: Record<string, unknown>) => ({
+const controlled = (args: Record<string, any>) => ({
   components: { Pagination },
   setup() {
     const page = ref(Number(args.page ?? 1));

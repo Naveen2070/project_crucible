@@ -61,7 +61,7 @@ describe('Pagination templates', () => {
   it('vue css/scss/tailwind', async () => {
     const css = await render(Framework.Vue, StyleSystem.CSS);
     expect(css['Pagination.vue']).toContain('<style scoped>');
-    expect(css['Pagination.vue']).toContain("emit('update:page', next)");
+    expect(css['Pagination.vue']).toContain("defineModel<number>('page'");
     const scss = await render(Framework.Vue, StyleSystem.SCSS);
     expect(scss['Pagination.vue']).toContain('lang="scss"');
     const tw = await render(Framework.Vue, StyleSystem.Tailwind);
