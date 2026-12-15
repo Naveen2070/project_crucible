@@ -22,6 +22,10 @@ export interface CrucibleConfig {
     components?: Record<string, Record<string, string>>;
   };
   darkMode?: boolean | DarkModeConfig;
+  /** How colour tokens are written to the generated CSS. Defaults to hex. */
+  colorFormat?: 'hex' | 'oklch';
+  /** Emit tokens as a Tailwind v4 `@theme` block (tailwind style system, web frameworks only). */
+  tailwindTheme?: boolean;
   features: {
     hover: boolean;
     focusRing: boolean;

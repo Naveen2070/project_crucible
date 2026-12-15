@@ -2,7 +2,8 @@ import { CrucibleConfig } from '../config/reader';
 import { loadPreset } from '../themes';
 import { normalizeDarkMode, deriveDarkTokens } from './dark-resolver';
 import { COMPONENT_TOKEN_DEFAULTS } from './component-deriver';
-import { DarkModeStrategy } from '../core/enums';
+import { DarkModeStrategy, Framework } from '../core/enums';
+import { formatColor } from './color-format';
 
 export interface ResolvedTokens {
   cssVars: Record<string, string>;
@@ -18,6 +19,9 @@ export interface ResolvedTokens {
 }
 
 export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
+  // React Native has no oklch() support, so it always keeps hex/rgb values.
+  const colorFormat = config.framework === Framework.ReactNative ? 'hex' : config.colorFormat;
+  const css = (v: string) => formatColor(v, colorFormat);
   const preset = loadPreset(config.theme);
   const merged = deepMerge(preset, config.tokens ?? {}) as typeof preset;
 
@@ -44,7 +48,7 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
 
   // Colors
   for (const [key, value] of Object.entries(merged.color)) {
-    cssVars[`--color-${kebab(key)}`] = value;
+    cssVars[`--color-${kebab(key)}`] = css(value);
     js[`color${pascal(key)}`] = value;
     nativewindColors[key] = value;
   }
@@ -58,13 +62,13 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
   };
 
   for (const [key, value] of Object.entries(foregroundMap)) {
-    cssVars[`--color-${key}-foreground`] = value;
+    cssVars[`--color-${key}-foreground`] = css(value);
     js[`color${pascal(key)}Foreground`] = value;
     nativewindColors[key] = { DEFAULT: merged.color[key as keyof typeof merged.color], foreground: value };
   }
 
   // Base foreground variable
-  cssVars['--foreground'] = merged.color.text ?? '#1A1A2E';
+  cssVars['--foreground'] = css(merged.color.text ?? '#1A1A2E');
   js['foreground'] = merged.color.text ?? '#1A1A2E';
   nativewindColors['foreground'] = merged.color.text ?? '#1A1A2E';
 
@@ -94,7 +98,7 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
     const darkColors = deriveDarkTokens(merged.color, darkConfig, config.theme);
     darkCssVars = {};
     for (const [key, value] of Object.entries(darkColors)) {
-      darkCssVars[`--color-${kebab(key)}`] = value;
+      darkCssVars[`--color-${kebab(key)}`] = css(value);
     }
     // Dark mode foreground colors
     const darkForegroundMap: Record<string, string> = {
@@ -104,10 +108,10 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
       accent: darkColors.text ?? '#f1f5f9',
     };
     for (const [key, value] of Object.entries(darkForegroundMap)) {
-      darkCssVars[`--color-${key}-foreground`] = value;
+      darkCssVars[`--color-${key}-foreground`] = css(value);
     }
     // Base dark foreground
-    darkCssVars['--foreground'] = darkColors.text ?? '#f1f5f9';
+    darkCssVars['--foreground'] = css(darkColors.text ?? '#f1f5f9');
   }
 
   return {

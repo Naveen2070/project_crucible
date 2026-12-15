@@ -14,6 +14,7 @@ import { runAudit } from './commands/audit';
 import { runUpdate } from './commands/update';
 import { runUpgrade } from './commands/upgrade';
 import { runRestore } from './commands/restore';
+import { runTheme } from './commands/theme';
 import { runRemove } from './commands/remove';
 import { runUi } from './commands/ui';
 import { runClean, runPgClean } from './commands/clean';
@@ -123,11 +124,19 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .alias('i')
     .description('Scaffold a default crucible.config.json')
     .option('-y, --yes', 'Skip prompts and use defaults')
+    .option('--dark <mode>', 'Dark mode: auto, manual or off')
+    .option('--color-format <format>', 'Colour tokens as hex or oklch')
     .option('--quiet', 'Disable all logging except errors')
     .option('--cwd <path>', 'Current working directory', '.')
     .action((opts) =>
       runCommand('init', () =>
-        runInit({ yes: opts.yes, quiet: opts.quiet, cwd: path.resolve(process.cwd(), opts.cwd) }),
+        runInit({
+          yes: opts.yes,
+          dark: opts.dark,
+          colorFormat: opts.colorFormat,
+          quiet: opts.quiet,
+          cwd: path.resolve(process.cwd(), opts.cwd),
+        }),
       ),
     );
 
@@ -319,6 +328,21 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--quiet', 'Disable all logging except errors')
     .action((components: string[], opts: any) =>
       runCommand('upgrade', () => runUpgrade(components, opts)),
+    );
+
+  program
+    .command('theme [name]')
+    .description('Switch theme preset, dark mode and colour format, then regenerate tokens')
+    .option('--list', 'List available theme presets')
+    .option('--dark <mode>', 'Dark mode: auto, manual or off')
+    .option('--color-format <format>', 'Colour tokens as hex or oklch')
+    .option('--tailwind-theme', 'Emit tokens as a Tailwind v4 @theme block')
+    .option('--no-tailwind-theme', 'Go back to a plain :root tokens file')
+    .option('--dry-run', 'Show what would change without writing')
+    .option('--quiet', 'Disable all logging except errors')
+    .option('--cwd <path>', 'Current working directory', '.')
+    .action((name: string | undefined, opts: any) =>
+      runCommand('theme', () => runTheme(name, opts)),
     );
 
   program

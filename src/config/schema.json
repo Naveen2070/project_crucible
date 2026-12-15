@@ -10,6 +10,8 @@
       "enum": ["css", "tailwind", "scss", "nativewind", "stylesheet"],
       "default": "css"
     },
+    "colorFormat": { "type": "string", "enum": ["hex", "oklch"], "default": "hex" },
+    "tailwindTheme": { "type": "boolean", "default": false },
     "darkMode": {
       "oneOf": [
         { "type": "boolean" },
