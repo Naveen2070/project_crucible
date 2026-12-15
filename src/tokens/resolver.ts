@@ -7,6 +7,10 @@ import { formatColor } from './color-format';
 
 export interface ResolvedTokens {
   cssVars: Record<string, string>;
+  /** cssVars Tailwind v4 maps to utilities (`--color-*`, `--radius-*`). */
+  themeVars: Record<string, string>;
+  /** Everything else (component tokens, spacing, typography…). */
+  rootVars: Record<string, string>;
   darkCssVars: Record<string, string> | null;
   darkModeStrategy: 'auto' | 'manual';
   js: Record<string, string>;
@@ -114,8 +118,16 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
     darkCssVars['--foreground'] = css(darkColors.text ?? '#f1f5f9');
   }
 
+  const themeVars: Record<string, string> = {};
+  const rootVars: Record<string, string> = {};
+  for (const [k, v] of Object.entries(cssVars)) {
+    (/^--(color|radius)-/.test(k) ? themeVars : rootVars)[k] = v;
+  }
+
   return {
     cssVars,
+    themeVars,
+    rootVars,
     darkCssVars,
     darkModeStrategy,
     js,

@@ -254,6 +254,20 @@ export async function runAdd(components: string[], opts: any) {
       }
     }
 
+    if (result.tailwindTheme) {
+      const themePath = path.join(outDir, result.tailwindTheme.filename);
+      if (!(await pathExists(themePath)) || configChanged) {
+        await writeFile(themePath, result.tailwindTheme.content);
+        if (!opts.quiet) {
+          console.log(
+            ansis.gray(
+              `  Wrote ${path.relative(cwd, themePath)} — add @import "./${path.relative(path.join(cwd, 'src'), themePath).split(path.sep).join('/')}"; after @import "tailwindcss";`,
+            ),
+          );
+        }
+      }
+    }
+
     // Import tokens.css into index.html
     await importTokensInIndexHtml(framework, cwd);
 

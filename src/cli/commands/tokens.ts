@@ -5,7 +5,8 @@ import { readConfig } from '../../config/reader';
 import { resolveTokens } from '../../tokens/resolver';
 import { getTokensOutDir } from '../../tokens/output-path';
 import { buildComponentModel } from '../../components/model';
-import { renderGlobalTokens } from '../../templates/engine';
+import { renderGlobalTokens, renderTailwindTheme } from '../../templates/engine';
+import { wantsTailwindTheme } from '../../tokens/tailwind-theme';
 import { pathExists } from '../../utils/fs';
 
 export interface TokensOptions {
@@ -29,6 +30,12 @@ export async function runTokens(opts: TokensOptions = {}) {
 
   const exists = await pathExists(tokensPath);
 
+  // Tailwind v4: also emit an `@theme` file the Tailwind entry stylesheet can import.
+  const themeRendered = wantsTailwindTheme(config) ? await renderTailwindTheme(model) : null;
+  const themePath = themeRendered
+    ? path.join(cwd, config.flags?.outputDir ?? 'src/components', themeRendered.filename)
+    : null;
+
   if (exists && !opts.force) {
     if (!opts.quiet) {
       console.log(ansis.yellow(`⚠  ${tokensPath} already exists.`));
@@ -49,6 +56,14 @@ export async function runTokens(opts: TokensOptions = {}) {
 
   await mkdir(tokensOutDir, { recursive: true });
   await writeFile(tokensPath, rendered.content);
+  if (themeRendered && themePath) {
+    await mkdir(path.dirname(themePath), { recursive: true });
+    await writeFile(themePath, themeRendered.content);
+    if (!opts.quiet) {
+      console.log(ansis.green(`✔  Generated ${themePath}`));
+      console.log(ansis.gray(`   Import it after Tailwind: @import "tailwindcss"; @import "./components/theme.css";`));
+    }
+  }
   if (!opts.quiet) {
     console.log(ansis.green(`✔  Generated ${tokensPath}`));
     console.log(ansis.gray(`   Theme: ${config.theme} | Dark mode: ${!!config.darkMode}`));

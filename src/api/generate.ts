@@ -3,7 +3,8 @@ import { CrucibleConfig } from '../config/reader';
 import { resolveTokens } from '../tokens/resolver';
 import { getTokensOutDir, getThemeImportPath } from '../tokens/output-path';
 import { buildComponentModel } from '../components/model';
-import { renderComponent, renderGlobalTokens } from '../templates/engine';
+import { renderComponent, renderGlobalTokens, renderTailwindTheme } from '../templates/engine';
+import { wantsTailwindTheme } from '../tokens/tailwind-theme';
 import { Framework, StyleSystem } from '../core/enums';
 import {
   checkComponentDependencies,
@@ -56,6 +57,8 @@ export interface GenerateResult {
   peerDependencies: string[];
   /** Rendered global tokens source — callers decide whether/when to write it. */
   tokens: { content: string; filename: string };
+  /** Tailwind v4 `@theme` file, only when `tailwindTheme` is enabled in the config. */
+  tailwindTheme?: { content: string; filename: string };
 }
 
 export async function generate(req: GenerateRequest): Promise<GenerateResult> {
@@ -115,10 +118,13 @@ export async function generate(req: GenerateRequest): Promise<GenerateResult> {
   const tokenModel = buildComponentModel('Button', tokens, config, generateStories);
   const renderedTokens = await renderGlobalTokens(tokenModel);
 
+  const tailwindTheme = wantsTailwindTheme(config) ? await renderTailwindTheme(tokenModel) : undefined;
+
   return {
     components: generatedComponents,
     resolvedComponents: Array.from(resolvedComponents),
     peerDependencies,
     tokens: renderedTokens,
+    ...(tailwindTheme ? { tailwindTheme } : {}),
   };
 }
