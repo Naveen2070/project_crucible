@@ -1,5 +1,7 @@
-import { describe, it, expect } from 'vitest';
-import { extractVarRefs, detectCircularRefs } from '../cli/commands/doctor';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import path from 'path';
+import { extractVarRefs, detectCircularRefs, checkTheme } from '../cli/commands/doctor';
 
 describe('extractVarRefs', () => {
   it('extracts single var reference', () => {
@@ -74,5 +76,47 @@ describe('detectCircularRefs', () => {
     const result = detectCircularRefs(tokens);
     expect(result[0].path).toBeDefined();
     expect(result[0].path.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('checkTheme', () => {
+  const DIR = path.resolve(__dirname, '../../.doctor-theme-test-temp');
+  const cfg = (extra: Record<string, unknown> = {}) =>
+    ({ framework: 'react', styleSystem: 'tailwind', flags: { outputDir: 'src/components' }, ...extra }) as any;
+
+  beforeEach(async () => {
+    await mkdir(path.join(DIR, 'src/components'), { recursive: true });
+  });
+  afterEach(async () => {
+    await rm(DIR, { recursive: true, force: true });
+  });
+
+  it('is quiet when no theme options are used', async () => {
+    expect(await checkTheme(cfg(), DIR)).toEqual([]);
+  });
+
+  it('warns that oklch is ignored on React Native', async () => {
+    const out = await checkTheme(cfg({ framework: 'react-native', styleSystem: 'stylesheet', colorFormat: 'oklch' }), DIR);
+    expect(out[0]).toMatch(/React Native/);
+  });
+
+  it('warns when tailwindTheme cannot apply', async () => {
+    const out = await checkTheme(cfg({ styleSystem: 'css', tailwindTheme: true }), DIR);
+    expect(out[0]).toMatch(/ignored here/);
+  });
+
+  it('warns when theme.css was never generated', async () => {
+    const out = await checkTheme(cfg({ tailwindTheme: true }), DIR);
+    expect(out[0]).toMatch(/theme\.css is missing/);
+  });
+
+  it('warns when theme.css is generated but not imported, and passes once it is', async () => {
+    await writeFile(path.join(DIR, 'src/components/theme.css'), '@theme static {}');
+    await writeFile(path.join(DIR, 'src/index.css'), '@import "tailwindcss";\n');
+    const out = await checkTheme(cfg({ tailwindTheme: true }), DIR);
+    expect(out[0]).toContain('@import "./components/theme.css";');
+
+    await writeFile(path.join(DIR, 'src/index.css'), '@import "tailwindcss";\n@import "./components/theme.css";\n');
+    expect(await checkTheme(cfg({ tailwindTheme: true }), DIR)).toEqual([]);
   });
 });

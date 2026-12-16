@@ -2,7 +2,8 @@ import * as fs from 'node:fs';
 import { readFile, writeFile, mkdir, rm, stat } from 'node:fs/promises';
 import path from 'path';
 import ansis from 'ansis';
-import { readConfig } from '../../config/reader';
+import { readConfig, type CrucibleConfig } from '../../config/reader';
+import { wantsTailwindTheme } from '../../tokens/tailwind-theme';
 import { Framework, StyleSystem } from '../../core/enums';
 import { getPeerDependencies } from '../../registry/peer-deps';
 import { pluginRegistry } from '../../plugins/registry';
@@ -20,6 +21,7 @@ interface DoctorResult {
   tokens: boolean;
   componentsSync: boolean;
   hashIntegrity: boolean;
+  theme: boolean;
 }
 
 interface CircularRef {
@@ -76,6 +78,57 @@ export function detectCircularRefs(
   return circularRefs;
 }
 
+/**
+ * Advisory checks for the theming options (`colorFormat`, `tailwindTheme`). Returns one
+ * human-readable problem per entry; an empty list means the setup is fine.
+ */
+export async function checkTheme(
+  config: Pick<CrucibleConfig, 'framework' | 'styleSystem' | 'colorFormat' | 'tailwindTheme' | 'flags'>,
+  cwd: string,
+): Promise<string[]> {
+  const problems: string[] = [];
+
+  if (config.colorFormat === 'oklch' && config.framework === Framework.ReactNative) {
+    problems.push('colorFormat "oklch" is ignored for React Native (it has no oklch() support).');
+  }
+
+  if (config.tailwindTheme) {
+    if (!wantsTailwindTheme(config as CrucibleConfig)) {
+      problems.push(
+        'tailwindTheme is set but only applies to Tailwind on React, Vue or Angular — it is ignored here.',
+      );
+    } else {
+      const outDir = config.flags?.outputDir ?? 'src/components';
+      const themeFile = path.join(cwd, outDir, 'theme.css');
+      if (!(await pathExists(themeFile))) {
+        problems.push(`${path.join(outDir, 'theme.css')} is missing — run \`crucible tokens --force\`.`);
+      } else if (!(await isImported(cwd, 'theme.css'))) {
+        problems.push(
+          `theme.css is never imported. After @import "tailwindcss"; add @import "./${path
+            .relative('src', path.join(outDir, 'theme.css'))
+            .split(path.sep)
+            .join('/')}";`,
+        );
+      }
+    }
+  }
+
+  return problems;
+}
+
+async function isImported(cwd: string, file: string): Promise<boolean> {
+  const src = path.join(cwd, 'src');
+  if (!(await pathExists(src))) return false;
+  const entries = await fs.promises.readdir(src, { recursive: true });
+  const re = new RegExp(`@import\\s+(?:url\\()?["'][^"']*${file.replace('.', '\\.')}["']`);
+  for (const entry of entries) {
+    const name = String(entry);
+    if (!/\.(css|scss)$/.test(name) || name.includes('node_modules')) continue;
+    if (re.test(await readFile(path.join(src, name), 'utf-8').catch(() => ''))) return true;
+  }
+  return false;
+}
+
 export async function runDoctor(opts: { cwd?: string; json?: boolean } = {}) {
   const cwd = opts.cwd || process.cwd();
   // In --json mode, suppress the human-readable output; only the structured result is emitted.
@@ -94,6 +147,7 @@ export async function runDoctor(opts: { cwd?: string; json?: boolean } = {}) {
     tokens: true,
     componentsSync: true,
     hashIntegrity: true,
+    theme: true,
   };
 
   const configPathRelative = path.relative(process.cwd(), path.join(cwd, 'crucible.config.json'));
@@ -426,6 +480,19 @@ export async function runDoctor(opts: { cwd?: string; json?: boolean } = {}) {
     }
   } catch (e: any) {
     log(ansis.yellow(`⚠ Could not verify hash integrity: ${e.message}`));
+  }
+
+  // 9. Check theming options
+  try {
+    const problems = await checkTheme(config, cwd);
+    if (problems.length === 0) {
+      log(ansis.green('✔ Theme options are consistent.'));
+    } else {
+      result.theme = false;
+      for (const p of problems) log(ansis.yellow(`⚠ ${p}`));
+    }
+  } catch (e: any) {
+    log(ansis.yellow(`⚠ Could not check theme options: ${e.message}`));
   }
 
   const allPassed = Object.values(result).every(Boolean);
