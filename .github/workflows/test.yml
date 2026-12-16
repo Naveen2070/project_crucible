@@ -36,6 +36,9 @@ jobs:
       - name: Generate playground
         run: npm run pg -- --force
 
+      - name: Check component size budget
+        run: npm run check:size
+
       - name: Run unit tests
         run: npm test -- --update
 

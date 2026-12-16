@@ -27,6 +27,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `pagination-range`, `toggle-group` and `slider` helpers. A component lists only the entry util in its manifest;
   the utils it imports are copied with it.
 
+- **Theming**: `crucible theme [name]` switches the preset, dark mode (`--dark auto|manual|off`) and
+  colour format (`--color-format hex|oklch`) and regenerates tokens. `init` asks about both (or takes
+  `--dark` / `--color-format`). With `"colorFormat": "oklch"` every colour token, including the
+  derived dark palette, is written as `oklch(L C H)`; React Native always keeps hex.
+- **Tailwind v4 `@theme`**: set `"tailwindTheme": true` (or `crucible theme --tailwind-theme`) and
+  `tokens`/`add` also write `theme.css` next to the components. Import it after
+  `@import "tailwindcss";` to get `bg-primary`, `text-text-muted`, `rounded-md`… from the same tokens.
+- **Quality gates**: `npm run check:size` compares the gzip size of every generated component
+  (framework × style system) with `size-budget.json` and runs in CI; a template-level a11y lint
+  covers React, Vue and Angular output (see `docs/quality-gates.md`).
+
 ### Fixed
 
 - `upgrade` recorded merged output as the manifest base, so a second run would overwrite your edits.
@@ -38,6 +49,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The React, Vue and Angular dialogs (all style systems) use the shared `modal` primitive.
   `focus-trap-react` is no longer a peer dependency of the React dialog.
 - Presentational Angular components use `ChangeDetectionStrategy.OnPush`.
+- The new Angular components (`Pagination`, `ToggleGroup`, `Sheet`, `Slider`) use signal `input()`,
+  `output()`, `model()` and `computed()` instead of `@Input` / `@Output` / `ngOnChanges`. Two-way
+  binding with `[(page)]` / `[(value)]` keeps working.
+- Vue `Switch`, `Checkbox`, `Slider`, `ToggleGroup` and `Pagination` use `defineModel`; the public
+  `v-model` contract is unchanged. The Vue `Dialog` now teleports to `body` like the other overlays.
 
 ## [1.2.2] - 2026-08-29
 
