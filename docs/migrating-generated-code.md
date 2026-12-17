@@ -30,6 +30,11 @@ crucible restore --list        # backups written before every upgrade
 crucible restore               # put the newest backup back (or --from <timestamp>, or a component)
 ```
 
+`crucible add Button --upgrade-safe` does the same thing for components you name: ones you already
+have are previewed (a dry run, nothing written), then merged after a confirmation (`-y` skips it) with
+the backups below; ones you don't have yet are scaffolded as usual. It refuses to run with `--force`,
+and `--dry-run` stops after the preview.
+
 Every `upgrade` run first copies the files it is about to change into
 `.crucible/backups/<timestamp>/` (the five newest runs are kept; `--no-backup` skips this).
 

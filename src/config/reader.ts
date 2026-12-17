@@ -46,6 +46,8 @@ export interface CrucibleConfig {
   plugins?: {
     /** Treat plugin collisions / incompatible plugins as hard errors. */
     strict?: boolean;
+    /** Extra plugin folders to load (same as `--registry <path>`). Local paths only. */
+    registries?: string[];
   };
 }
 

@@ -27,6 +27,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `pagination-range`, `toggle-group` and `slider` helpers. A component lists only the entry util in its manifest;
   the utils it imports are copied with it.
 
+- **`crucible add --upgrade-safe`**: components you already have are previewed and 3-way merged
+  (with backups) instead of skipped; new ones are scaffolded. `--dry-run` stops after the preview.
+- **`--registry <path>`** (on `add` and `list`) and `plugins.registries` in the config load plugin
+  components from a local folder without copying them into `.crucible/plugins`.
+- **`crucible doctor`** checks the theming options: oklch on React Native, a missing `theme.css`,
+  or one that no stylesheet imports.
 - **Theming**: `crucible theme [name]` switches the preset, dark mode (`--dark auto|manual|off`) and
   colour format (`--color-format hex|oklch`) and regenerates tokens. `init` asks about both (or takes
   `--dark` / `--color-format`). With `"colorFormat": "oklch"` every colour token, including the

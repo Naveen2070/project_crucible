@@ -285,6 +285,8 @@ crucible add Button --dry-run          # Preview without writing
 crucible add Button --yes             # Skip all prompts (CI mode)
 crucible add Button --verbose          # Detailed logging
 crucible add Button --strict           # Error on plugin collisions / incompatible plugins
+crucible add Button --upgrade-safe     # Installed? preview, then 3-way merge instead of skipping
+crucible add Rating --registry ../kit  # Components from a local plugin folder (repeatable)
 ```
 
 ### Setup & Configuration

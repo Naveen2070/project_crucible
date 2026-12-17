@@ -57,17 +57,23 @@ async function bootstrap() {
   // `--strict` is read from argv here (bootstrap runs before commander parses flags),
   // and can also be set persistently via `plugins.strict` in crucible.config.json.
   let strict = process.argv.includes('--strict');
-  if (!strict) {
-    try {
-      const cfg = await readJson(path.join(cwd, 'crucible.config.json'));
-      strict = !!cfg?.plugins?.strict;
-    } catch {
-      /* no config / not readable — argv flag only */
-    }
+  // `--registry <path>` (repeatable) adds plugin folders for this run; `plugins.registries` in the
+  // config does the same persistently.
+  const registries: string[] = [];
+  process.argv.forEach((arg, i) => {
+    if (arg === '--registry' && process.argv[i + 1]) registries.push(process.argv[i + 1]);
+    else if (arg.startsWith('--registry=')) registries.push(arg.slice('--registry='.length));
+  });
+  try {
+    const cfg = await readJson(path.join(cwd, 'crucible.config.json'));
+    if (!strict) strict = !!cfg?.plugins?.strict;
+    if (Array.isArray(cfg?.plugins?.registries)) registries.unshift(...cfg.plugins.registries);
+  } catch {
+    /* no config / not readable — argv flags only */
   }
 
   try {
-    await initRegistry(cwd, { strict });
+    await initRegistry(cwd, { strict, registries });
   } catch (err: any) {
     console.error(ansis.red(`✗ Plugin registry error: ${err.message}`));
     process.exit(1);
@@ -206,6 +212,11 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .option('--dry-run', 'Simulate generation without writing files')
     .option('--cwd <path>', 'Current working directory', '.')
     .option('--strict', 'Error on plugin collisions / incompatible plugins')
+    .option('--registry <path>', 'Load plugin components from this folder (repeatable)')
+    .option(
+      '--upgrade-safe',
+      'Components you already have are 3-way merged (dry-run first, backups kept) instead of skipped',
+    )
     .option('--verbose', 'Enable verbose logging')
     .option('--quiet', 'Disable all logging except errors')
     .action((components: string[], opts: any) =>
@@ -221,6 +232,7 @@ For more details, visit: https://github.com/Naveen2070/project_crucible
     .description('Show all available components')
     .option('--json', 'Output the component list as JSON')
     .option('--strict', 'Error on plugin collisions / incompatible plugins')
+    .option('--registry <path>', 'Load plugin components from this folder (repeatable)')
     .action((opts) => runCommand('list', () => runList({ json: opts.json })));
 
   program

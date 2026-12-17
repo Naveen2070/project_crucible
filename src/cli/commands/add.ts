@@ -21,6 +21,7 @@ import { importTokensInIndexHtml } from '../../scaffold/html';
 import { pathExists } from '../../utils/fs';
 import { detectVueVersion, supportsVueUseId } from '../../utils/semver';
 import { configVersionHint } from '../utils/config-version';
+import { runUpgrade } from './upgrade';
 
 function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
@@ -42,6 +43,46 @@ async function copyUtilsFiles(utils: string[], outDir: string, componentName: st
       await copyFile(src, dest);
     }
   }
+}
+
+/**
+ * `add --upgrade-safe`: components that are already tracked in the manifest are merged with the
+ * current templates (the `upgrade` engine: 3-way merge, backups) instead of being skipped or
+ * overwritten. A dry run is always shown first; applying needs `-y` or a confirmation.
+ * Returns the components that are not installed yet, for the normal add flow to scaffold.
+ */
+async function upgradeInstalledSafely(components: string[], cwd: string, opts: any): Promise<string[]> {
+  const manifest = await loadHashes(cwd);
+  const tracked = new Set(Object.keys(manifest.files).map((k) => k.split('/')[0]));
+  const installed = components.filter((c) => tracked.has(c));
+  const fresh = components.filter((c) => !tracked.has(c));
+  if (installed.length === 0) return fresh;
+
+  const shared = {
+    cwd: opts.cwd,
+    config: opts.config,
+    framework: opts.framework !== Framework.React ? opts.framework : undefined,
+    style: opts.style,
+    stories: opts.stories,
+  };
+
+  if (!opts.quiet) console.log(ansis.cyan(`\nUpgrade preview for ${installed.join(', ')} (nothing written yet)`));
+  await runUpgrade(installed, { ...shared, dryRun: true, quiet: opts.quiet });
+
+  if (opts.dryRun) return fresh;
+
+  if (!opts.yes) {
+    const apply = await confirm({
+      message: 'Apply these changes? Files are backed up to .crucible/backups first.',
+      default: false,
+    });
+    if (!apply) {
+      if (!opts.quiet) console.log(ansis.gray('Skipped upgrade; nothing changed.'));
+      return fresh;
+    }
+  }
+  await runUpgrade(installed, { ...shared, yes: true, backup: true, quiet: opts.quiet });
+  return fresh;
 }
 
 export async function runAdd(components: string[], opts: any) {
@@ -79,6 +120,16 @@ export async function runAdd(components: string[], opts: any) {
       return;
     }
     normalizedComponents = answers;
+  }
+
+  if (opts.upgradeSafe) {
+    if (opts.force) {
+      console.error(ansis.red('✗ --upgrade-safe and --force cannot be combined (force overwrites edits).'));
+      process.exit(1);
+    }
+    const remaining = await upgradeInstalledSafely(normalizedComponents, cwd, opts);
+    if (remaining.length === 0) return;
+    normalizedComponents = remaining;
   }
 
   try {

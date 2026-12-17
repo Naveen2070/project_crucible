@@ -286,3 +286,48 @@ describe('runUpgrade', () => {
     expect(after.files['GhostComp/Ghost.tsx']).toEqual(manifest.files['GhostComp/Ghost.tsx']);
   });
 });
+
+describe('add --upgrade-safe', () => {
+  beforeEach(async () => {
+    await ensureDir(TEST_DIR);
+    vi.clearAllMocks();
+    process.exitCode = undefined;
+  });
+  afterEach(async () => {
+    await remove(TEST_DIR);
+    process.exitCode = undefined;
+  });
+
+  it('scaffolds components that are not installed yet', async () => {
+    await writeConfig();
+    await add(['Button'], { upgradeSafe: true });
+    expect(await readFile(buttonMain(), 'utf-8')).toContain('Button');
+  });
+
+  it('merges an installed component and keeps the user edit', async () => {
+    await seedDiverged('non-overlapping');
+    await add(['Button'], { upgradeSafe: true });
+    const after = await readFile(buttonMain(), 'utf-8');
+    expect(after).toContain('/* mine */');
+    expect(after).not.toContain('/* was */');
+  });
+
+  it('--dry-run previews without touching the file', async () => {
+    await seedDiverged('non-overlapping');
+    const before = await readFile(buttonMain(), 'utf-8');
+    await add(['Button'], { upgradeSafe: true, dryRun: true });
+    expect(await readFile(buttonMain(), 'utf-8')).toBe(before);
+  });
+
+  it('backs the file up before merging', async () => {
+    await seedDiverged('non-overlapping');
+    await add(['Button'], { upgradeSafe: true });
+    const runs = await readdir(path.join(TEST_DIR, '.crucible', 'backups'));
+    expect(runs.length).toBeGreaterThan(0);
+  });
+
+  it('cannot be combined with --force', async () => {
+    await writeConfig();
+    await expect(add(['Button'], { upgradeSafe: true, force: true })).rejects.toThrow(/exited/);
+  });
+});
