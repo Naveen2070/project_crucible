@@ -300,6 +300,33 @@ graph LR
 | `crucible upgrade` | Apply template improvements with merge |
 | `crucible diff`    | Show what would change                 |
 | `crucible audit`   | Scan for out-of-sync files             |
+| `crucible restore` | Put back files saved before an upgrade |
+| `crucible theme`   | Switch preset / dark mode / oklch      |
+
+### Shipped on the way to 1.3
+
+- `upgrade --interactive`, `upgrade --from <version>` (codemods), `restore`, `add --upgrade-safe`
+- Shared headless primitives (`focus-trap`, `dismiss`, `scroll-lock`, `portal`, `modal`) behind the
+  dialog and sheet in every framework
+- `Pagination`, `ToggleGroup`, `Sheet`, `Slider` (React, Vue, Angular)
+- Angular signal APIs and Vue `defineModel` in the new/form components
+- OKLCH colour tokens, `crucible theme`, Tailwind v4 `@theme` output, `--registry` plugin folders
+- Size budget (`npm run check:size`) and a template a11y lint for all frameworks
+
+### Next batch (1.3.x)
+
+Not started: `Combobox`, `DatePicker`, `Calendar`, `Command`, `ContextMenu`, `HoverCard`, `Stepper`.
+`Combobox`, `Command` and `ContextMenu` need roving focus and typeahead in the shared primitives
+first; `DatePicker` builds on `Calendar`.
+
+### Also open
+
+- Angular: `@angular/cdk` overlay and a11y primitives instead of our own (a new dependency, so a
+  decision rather than a task).
+- Real axe runs for Vue and Angular, and Chromatic visual regression (needs a project token).
+- Playground toolchain: Storybook 11 everywhere. TypeScript 7 is used by the engine and the
+  React Native playground; the React and Vue playgrounds stay on 6.0 until `typescript-eslint` and
+  `vue-tsc` support 7, and Angular until `@angular/compiler-cli` does (it requires `>=6.0 <6.1`).
 
 ---
 

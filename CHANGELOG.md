@@ -52,6 +52,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Playgrounds (React, Vue, Angular) moved to Storybook 11 and their lockfiles were regenerated. The
+  React Native playground and the engine are on TypeScript 7. React and Vue stay on 6.0
+  (`typescript-eslint` / `vue-tsc` need the TypeScript 6 JS API) and Angular on 6.0
+  (`@angular/compiler-cli` requires `>=6.0 <6.1`).
 - The React, Vue and Angular dialogs (all style systems) use the shared `modal` primitive.
   `focus-trap-react` is no longer a peer dependency of the React dialog.
 - Presentational Angular components use `ChangeDetectionStrategy.OnPush`.
