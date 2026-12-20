@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
-import { {{name}} } from './{{name}}';
+{{#if usesReactTypes}}import type React from 'react';
+{{/if}}{{#if usesState}}import { useState } from 'react';
+{{/if}}import { {{name}} } from './{{name}}';
 
 const meta: Meta<typeof {{name}}> = {
   title: 'Crucible/{{name}}',
   component: {{name}},
   tags: ['autodocs'],
-  parameters: { layout: 'centered' },
+{{#unless ownParameters}}  parameters: { layout: 'centered' },
+{{/unless}}

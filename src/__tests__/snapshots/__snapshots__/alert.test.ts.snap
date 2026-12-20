@@ -206,7 +206,6 @@ exports[`Alert snapshots > react css mode snapshot 2`] = `
 
 exports[`Alert snapshots > react css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Alert } from './Alert';
 
 const meta: Meta<typeof Alert> = {

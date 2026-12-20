@@ -109,6 +109,7 @@ const joinClasses = (...parts: Array<string | false | null | undefined>) =>
  * Internal RadioGroup Components
  */
 export interface RadioGroupRootProps extends RadioGroupOptions {
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   children: React.ReactNode;
   size?: RadioGroupSize;
   className?: string;

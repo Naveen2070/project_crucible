@@ -155,9 +155,9 @@ const InternalTrigger = React.forwardRef<
       ctx.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         'data-state': ctx.open ? 'open' : 'closed',
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -175,7 +175,7 @@ const InternalTrigger = React.forwardRef<
   );
 });
 
-interface DropdownMenuContentProps extends React.HTMLProps<HTMLDivElement> {
+interface DropdownMenuContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: DropdownMenuSize;
   variant?: DropdownMenuVariant;
 }

@@ -214,8 +214,6 @@ const setValue = (next: string) => {
 const registerTrigger = (val: string, disabled: boolean, el: HTMLButtonElement | null) =>
   roving.register(val, disabled, el);
 
-const focusTrigger = (val: string) => roving.focus(val);
-
 const moveFocus = (current: string, direction: 1 | -1) => roving.moveFocus(current, direction);
 
 const focusEdge = (edge: 'first' | 'last') => roving.focusEdge(edge);

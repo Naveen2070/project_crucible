@@ -10,7 +10,6 @@ import {
   onBeforeUnmount,
   ref,
   type InjectionKey,
-  type PropType,
 } from 'vue';
 import { RovingFocusManager } from './utils/roving-focus';
 
@@ -137,8 +136,6 @@ const setValue = (next: string) => {
 
 const registerItem = (val: string, disabled: boolean, el: HTMLButtonElement | null) =>
   roving.register(val, disabled, el);
-
-const focusItem = (val: string) => roving.focus(val);
 
 const enabledOrder = () => roving.enabled();
 

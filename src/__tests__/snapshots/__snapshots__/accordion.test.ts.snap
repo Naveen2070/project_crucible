@@ -1334,7 +1334,6 @@ import {
   onBeforeUnmount,
   ref,
   type InjectionKey,
-  type PropType,
 } from 'vue';
 import { RovingFocusManager } from './utils/roving-focus';
 
@@ -1567,8 +1566,6 @@ const toggle = (value: string) => {
 
 const registerTrigger = (val: string, disabled: boolean, el: HTMLButtonElement | null) =>
   roving.register(val, disabled, el);
-
-const focusTrigger = (val: string) => roving.focus(val);
 
 const moveFocus = (current: string, direction: 1 | -1) => roving.moveFocus(current, direction);
 

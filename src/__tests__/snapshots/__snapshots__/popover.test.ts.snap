@@ -168,9 +168,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -191,7 +191,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -241,7 +241,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow({ className, ...props }, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -889,9 +893,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -912,7 +916,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -963,7 +967,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -1612,9 +1620,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -1635,7 +1643,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -1686,7 +1694,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);

@@ -237,7 +237,6 @@ exports[`Textarea snapshots > react css mode snapshot 2`] = `
 
 exports[`Textarea snapshots > react css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Textarea } from './Textarea';
 
 const meta: Meta<typeof Textarea> = {

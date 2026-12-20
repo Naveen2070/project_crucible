@@ -27301,9 +27301,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -27324,7 +27324,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -27375,7 +27375,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -28900,17 +28904,17 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   white-space: nowrap;
   border: 0;
 }",
-  "Table.tsx": "import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+  "Table.tsx": "import React, { useState, useMemo, useCallback } from 'react';
 import { sort, type SortDirection } from './utils/table-sorter';
 import { getPageData, getPageNumbers } from './utils/table-paginator';
-import { type VirtualState, HeadlessVirtualizer } from './utils/virtualizer';
+import { type VirtualState } from './utils/virtualizer';
 import styles from './Table.module.css';
 
 export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -28959,54 +28963,6 @@ const alignClasses: Record<string, string> = {
   right: styles.cellRight,
 };
 
-const useVirtualizer = (
-  itemCount: number,
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  options: { itemHeight: number; virtualizationThreshold: number; virtualize: boolean }
-) => {
-  const virtualizerRef = useRef<HeadlessVirtualizer | null>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [containerHeight, setContainerHeight] = useState(600);
-
-  const shouldVirtualize = options.virtualize && itemCount >= options.virtualizationThreshold;
-
-  useEffect(() => {
-    if (shouldVirtualize) {
-      virtualizerRef.current = new HeadlessVirtualizer({
-        itemCount,
-        itemHeight: options.itemHeight,
-        overscan: 5,
-        containerHeight,
-      });
-    }
-    return () => {
-      virtualizerRef.current = null;
-    };
-  }, [shouldVirtualize, itemCount, options.itemHeight, containerHeight]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !shouldVirtualize) return;
-
-    const observer = new ResizeObserver(entries => {
-      setContainerHeight(entries[0].contentRect.height);
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [containerRef, shouldVirtualize]);
-
-  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const target = e.currentTarget;
-    setScrollTop(target.scrollTop);
-    virtualizerRef.current?.updateScroll(target.scrollTop);
-  }, []);
-
-  const virtualState = shouldVirtualize && virtualizerRef.current
-    ? virtualizerRef.current.getState()
-    : null;
-
-  return { shouldVirtualize, virtualState, handleScroll, scrollTop, containerHeight };
-};
 
 export interface TableContextValue<T = unknown> {
   columns: TableColumn<T>[];
@@ -29029,8 +28985,8 @@ export interface TableContextValue<T = unknown> {
     hasNextPage: boolean;
     hasPrevPage: boolean;
   };
-  onSort?: (key: string, direction: SortDirection) => void;
-  onSelect?: (keys: string[]) => void;
+  onSort?: (key: string) => void;
+  onSelect?: (row: T) => void;
   onSelectAll?: (selected: boolean) => void;
   onPageChange?: (page: number, pageSize: number) => void;
   loading?: boolean;
@@ -29039,7 +28995,8 @@ export interface TableContextValue<T = unknown> {
   caption?: string;
 }
 
-const TableContext = React.createContext<TableContextValue | null>(null);
+// \`any\`: the row type differs per table, and the callbacks make the value invariant in it
+const TableContext = React.createContext<TableContextValue<any> | null>(null);
 
 export const useTable = <T extends Record<string, unknown>>() => {
   const ctx = React.useContext(TableContext);
@@ -29461,7 +29418,7 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
                 type="checkbox"
                 aria-label={isSelected ? 'Deselect row' : 'Select row'}
                 checked={isSelected}
-                onChange={() => onSelect?.([key])}
+                onChange={() => onSelect?.(row)}
                 className={styles.checkbox}
               />
             </td>
@@ -29483,8 +29440,6 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TableRow = ({ children, className }: { children?: React.ReactNode; className?: string }) => {
-  const { variant, selectionMode } = useTable();
-
   if (children) {
     return <tr className={[styles.row, className].filter(Boolean).join(' ')}>{children}</tr>;
   }
@@ -29513,7 +29468,7 @@ export const TableCell = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TablePagination = ({ className }: { className?: string }) => {
-  const { paginationMode, pageInfo, onPageChange, size } = useTable();
+  const { paginationMode, pageInfo, onPageChange } = useTable();
 
   if (paginationMode !== 'client' || !pageInfo || pageInfo.totalPages <= 1) {
     return null;
@@ -32798,9 +32753,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -32821,7 +32776,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -32872,7 +32827,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -34648,7 +34607,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -36977,9 +36936,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -37000,7 +36959,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -37050,7 +37009,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow({ className, ...props }, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -38231,7 +38194,7 @@ Generated by Crucible v1.2.2 | Theme: minimal | Framework: react
 
 _This file is auto-generated. Edit the source template or run \`crucible upgrade\` after updating your config._
 ",
-  "Table.tsx": "import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+  "Table.tsx": "import React, { useState, useMemo, useCallback } from 'react';
 import { sort, type SortDirection } from '../../utils/table-sorter';
 import { getPageData, getPageNumbers } from '../../utils/table-paginator';
 import { type VirtualState, HeadlessVirtualizer } from '../../utils/virtualizer';
@@ -38240,7 +38203,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -41080,9 +41043,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -41103,7 +41066,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -41154,7 +41117,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -42679,17 +42646,17 @@ _This file is auto-generated. Edit the source template or run \`crucible upgrade
   white-space: nowrap;
   border: 0;
 }",
-  "Table.tsx": "import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+  "Table.tsx": "import React, { useState, useMemo, useCallback } from 'react';
 import { sort, type SortDirection } from './utils/table-sorter';
 import { getPageData, getPageNumbers } from './utils/table-paginator';
-import { type VirtualState, HeadlessVirtualizer } from './utils/virtualizer';
+import { type VirtualState } from './utils/virtualizer';
 import styles from './Table.module.css';
 
 export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -42738,54 +42705,6 @@ const alignClasses: Record<string, string> = {
   right: styles.cellRight,
 };
 
-const useVirtualizer = (
-  itemCount: number,
-  containerRef: React.RefObject<HTMLDivElement | null>,
-  options: { itemHeight: number; virtualizationThreshold: number; virtualize: boolean }
-) => {
-  const virtualizerRef = useRef<HeadlessVirtualizer | null>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [containerHeight, setContainerHeight] = useState(600);
-
-  const shouldVirtualize = options.virtualize && itemCount >= options.virtualizationThreshold;
-
-  useEffect(() => {
-    if (shouldVirtualize) {
-      virtualizerRef.current = new HeadlessVirtualizer({
-        itemCount,
-        itemHeight: options.itemHeight,
-        overscan: 5,
-        containerHeight,
-      });
-    }
-    return () => {
-      virtualizerRef.current = null;
-    };
-  }, [shouldVirtualize, itemCount, options.itemHeight, containerHeight]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container || !shouldVirtualize) return;
-
-    const observer = new ResizeObserver(entries => {
-      setContainerHeight(entries[0].contentRect.height);
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [containerRef, shouldVirtualize]);
-
-  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
-    const target = e.currentTarget;
-    setScrollTop(target.scrollTop);
-    virtualizerRef.current?.updateScroll(target.scrollTop);
-  }, []);
-
-  const virtualState = shouldVirtualize && virtualizerRef.current
-    ? virtualizerRef.current.getState()
-    : null;
-
-  return { shouldVirtualize, virtualState, handleScroll, scrollTop, containerHeight };
-};
 
 export interface TableContextValue<T = unknown> {
   columns: TableColumn<T>[];
@@ -42808,8 +42727,8 @@ export interface TableContextValue<T = unknown> {
     hasNextPage: boolean;
     hasPrevPage: boolean;
   };
-  onSort?: (key: string, direction: SortDirection) => void;
-  onSelect?: (keys: string[]) => void;
+  onSort?: (key: string) => void;
+  onSelect?: (row: T) => void;
   onSelectAll?: (selected: boolean) => void;
   onPageChange?: (page: number, pageSize: number) => void;
   loading?: boolean;
@@ -42818,7 +42737,8 @@ export interface TableContextValue<T = unknown> {
   caption?: string;
 }
 
-const TableContext = React.createContext<TableContextValue | null>(null);
+// \`any\`: the row type differs per table, and the callbacks make the value invariant in it
+const TableContext = React.createContext<TableContextValue<any> | null>(null);
 
 export const useTable = <T extends Record<string, unknown>>() => {
   const ctx = React.useContext(TableContext);
@@ -43240,7 +43160,7 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
                 type="checkbox"
                 aria-label={isSelected ? 'Deselect row' : 'Select row'}
                 checked={isSelected}
-                onChange={() => onSelect?.([key])}
+                onChange={() => onSelect?.(row)}
                 className={styles.checkbox}
               />
             </td>
@@ -43262,8 +43182,6 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TableRow = ({ children, className }: { children?: React.ReactNode; className?: string }) => {
-  const { variant, selectionMode } = useTable();
-
   if (children) {
     return <tr className={[styles.row, className].filter(Boolean).join(' ')}>{children}</tr>;
   }
@@ -43292,7 +43210,7 @@ export const TableCell = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TablePagination = ({ className }: { className?: string }) => {
-  const { paginationMode, pageInfo, onPageChange, size } = useTable();
+  const { paginationMode, pageInfo, onPageChange } = useTable();
 
   if (paginationMode !== 'client' || !pageInfo || pageInfo.totalPages <= 1) {
     return null;
@@ -46577,9 +46495,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -46600,7 +46518,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -46651,7 +46569,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow(props, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -48427,7 +48349,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -50756,9 +50678,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -50779,7 +50701,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface PopoverContentProps extends React.HTMLProps<HTMLDivElement> {
+interface PopoverContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: PopoverSize;
   variant?: PopoverVariant;
 }
@@ -50829,7 +50751,11 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
 
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function PopoverArrow({ className, ...props }, propRef) {
   const { context: floatingContext, setArrowElement } = usePopoverContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -52010,7 +51936,7 @@ Generated by Crucible v1.2.2 | Theme: soft | Framework: react
 
 _This file is auto-generated. Edit the source template or run \`crucible upgrade\` after updating your config._
 ",
-  "Table.tsx": "import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+  "Table.tsx": "import React, { useState, useMemo, useCallback } from 'react';
 import { sort, type SortDirection } from '../../utils/table-sorter';
 import { getPageData, getPageNumbers } from '../../utils/table-paginator';
 import { type VirtualState, HeadlessVirtualizer } from '../../utils/virtualizer';
@@ -52019,7 +51945,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -56000,7 +55926,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -61184,7 +61110,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -64961,7 +64887,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -69089,7 +69015,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -74273,7 +74199,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -78050,7 +77976,7 @@ export type TableVariant = 'default' | 'striped' | 'bordered' | 'compact';
 export type TableSize    = 'sm' | 'md' | 'lg';
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;

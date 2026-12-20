@@ -141,8 +141,8 @@ export const PromiseToast: Story = {
         );
         toast.promise(p, {
           loading: 'Saving file…',
-          success: (data) => `\${data.name} saved successfully`,
-          error: (err) => `Error: \${(err as Error).message}`,
+          success: (data) => `${data.name} saved successfully`,
+          error: (err) => `Error: ${(err as Error).message}`,
         });
       };
       return { args, runOk: () => runPromise(false), runFail: () => runPromise(true) };
@@ -175,7 +175,7 @@ export const AllPositions: Story = {
       ];
       const switchTo = (p: ToastPosition) => {
         pos.value = p;
-        window.setTimeout(() => toast(`Toast at \${p}`), 50);
+        window.setTimeout(() => toast(`Toast at ${p}`), 50);
       };
       return { args, pos, positions, switchTo };
     },

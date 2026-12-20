@@ -1,14 +1,14 @@
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useCallback{{#unless features.compoundComponents}}, useRef, useEffect{{/unless}} } from 'react';
 import { sort, type SortDirection } from './utils/table-sorter';
 import { getPageData, getPageNumbers } from './utils/table-paginator';
-import { type VirtualState, HeadlessVirtualizer } from './utils/virtualizer';
+import { type VirtualState{{#unless features.compoundComponents}}, HeadlessVirtualizer{{/unless}} } from './utils/virtualizer';
 import styles from './Table.module.css';
 
 export type TableVariant = {{#each variants}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 export type TableSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
@@ -57,6 +57,7 @@ const alignClasses: Record<string, string> = {
   right: styles.cellRight,
 };
 
+{{#unless features.compoundComponents}}
 const useVirtualizer = (
   itemCount: number,
   containerRef: React.RefObject<HTMLDivElement | null>,
@@ -105,6 +106,7 @@ const useVirtualizer = (
 
   return { shouldVirtualize, virtualState, handleScroll, scrollTop, containerHeight };
 };
+{{/unless}}
 
 {{#if features.compoundComponents}}
 export interface TableContextValue<T = unknown> {
@@ -128,8 +130,8 @@ export interface TableContextValue<T = unknown> {
     hasNextPage: boolean;
     hasPrevPage: boolean;
   };
-  onSort?: (key: string, direction: SortDirection) => void;
-  onSelect?: (keys: string[]) => void;
+  onSort?: (key: string) => void;
+  onSelect?: (row: T) => void;
   onSelectAll?: (selected: boolean) => void;
   onPageChange?: (page: number, pageSize: number) => void;
   loading?: boolean;
@@ -138,7 +140,8 @@ export interface TableContextValue<T = unknown> {
   caption?: string;
 }
 
-const TableContext = React.createContext<TableContextValue | null>(null);
+// `any`: the row type differs per table, and the callbacks make the value invariant in it
+const TableContext = React.createContext<TableContextValue<any> | null>(null);
 
 export const useTable = <T extends Record<string, unknown>>() => {
   const ctx = React.useContext(TableContext);
@@ -560,7 +563,7 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
                 type="checkbox"
                 aria-label={isSelected ? 'Deselect row' : 'Select row'}
                 checked={isSelected}
-                onChange={() => onSelect?.([key])}
+                onChange={() => onSelect?.(row)}
                 className={styles.checkbox}
               />
             </td>
@@ -582,8 +585,6 @@ export const TableBody = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TableRow = ({ children, className }: { children?: React.ReactNode; className?: string }) => {
-  const { variant, selectionMode } = useTable();
-
   if (children) {
     return <tr className={[styles.row, className].filter(Boolean).join(' ')}>{children}</tr>;
   }
@@ -612,7 +613,7 @@ export const TableCell = ({ children, className }: { children?: React.ReactNode;
 };
 
 export const TablePagination = ({ className }: { className?: string }) => {
-  const { paginationMode, pageInfo, onPageChange, size } = useTable();
+  const { paginationMode, pageInfo, onPageChange } = useTable();
 
   if (paginationMode !== 'client' || !pageInfo || pageInfo.totalPages <= 1) {
     return null;

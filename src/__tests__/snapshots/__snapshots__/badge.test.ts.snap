@@ -131,7 +131,6 @@ exports[`Badge snapshots > react css mode snapshot 2`] = `
 
 exports[`Badge snapshots > react css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Badge } from './Badge';
 
 const meta: Meta<typeof Badge> = {

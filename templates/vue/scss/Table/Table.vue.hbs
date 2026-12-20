@@ -8,7 +8,7 @@ export type TableVariant = {{#each variants}}'{{this}}'{{#unless @last}} | {{/un
 export type TableSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;

@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased] - v1.3 Migration Engine
 
+### Fixed
+
+- Generated React and Vue components and stories type-check in the default setup (CSS Modules,
+  compound components).
+- React compound `Table`: row checkboxes now select their row. `useTable()` callbacks are typed to
+  match what they receive (`onSort(key)`, `onSelect(row)`).
+- Vue `Toast` promise story shows the file name instead of the literal `${data.name}`.
+
 ### Added
 
 - **`crucible audit` / `crucible upgrade`**: classify every generated file (clean, upstream-updated,

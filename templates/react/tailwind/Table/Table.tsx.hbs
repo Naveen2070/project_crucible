@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useCallback{{#unless features.compoundComponents}}, useRef, useEffect{{/unless}} } from 'react';
 import { sort, type SortDirection } from '../../utils/table-sorter';
 import { getPageData, getPageNumbers } from '../../utils/table-paginator';
 import { type VirtualState, HeadlessVirtualizer } from '../../utils/virtualizer';
@@ -7,7 +7,7 @@ export type TableVariant = {{#each variants}}'{{this}}'{{#unless @last}} | {{/un
 export type TableSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 
 export interface TableColumn<T = unknown> {
-  key: string;
+  key: (keyof T & string) | (string & {});
   label: string;
   sortable?: boolean;
   width?: string;
