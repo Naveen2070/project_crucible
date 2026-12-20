@@ -20,7 +20,9 @@ import {
   safePolygon,
   type Placement,
   FloatingPortal,
+{{#if features.compoundComponents}}
   FloatingArrow,
+{{/if}}
   arrow,
   useMergeRefs,
   limitShift,
@@ -231,6 +233,7 @@ const InternalContent = React.forwardRef<HTMLDivElement, TooltipContentProps>(
   }
 );
 
+{{#if features.compoundComponents}}
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
   Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
@@ -252,6 +255,7 @@ const InternalArrow = React.forwardRef<
     />
   );
 });
+{{/if}}
 
 {{#if features.compoundComponents}}
 export const TooltipRoot = InternalRoot;

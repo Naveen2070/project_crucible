@@ -50,6 +50,7 @@ const meta: Meta<typeof Tooltip> = {
 export default meta;
 type Story = StoryObj<typeof Tooltip>;
 
+{{#if features.compoundComponents}}
 export const Default: Story = {
   render: (args) => (
     <Tooltip.Root {...args}>
@@ -172,3 +173,23 @@ export const HoverTrigger: Story = {
     </Tooltip.Root>
   ),
 };
+{{else}}
+export const Default: Story = {
+  render: (args) => (
+    <Tooltip {...args}>
+      <button type="button" style={triggerStyle}>Hover me</button>
+      Add to library
+    </Tooltip>
+  ),
+};
+
+export const ClickTrigger: Story = {
+  args: { trigger: 'click' },
+  render: (args) => (
+    <Tooltip {...args}>
+      <button type="button" style={triggerStyle}>Click me</button>
+      Opened by a click.
+    </Tooltip>
+  ),
+};
+{{/if}}

@@ -18,8 +18,8 @@
 defineOptions({ inheritAttrs: false });
 
 withDefaults(defineProps<{
-  variant?: 'primary' | 'secondary' | 'ghost' | 'destructive';
-  size?: 'sm' | 'md' | 'lg';
+  variant?: {{#each variants}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
+  size?: {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
   loading?: boolean;
   disabled?: boolean;
 }>(), {

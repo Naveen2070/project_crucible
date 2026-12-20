@@ -20,7 +20,9 @@ import {
   type Placement,
   FloatingFocusManager,
   FloatingPortal,
+{{#if features.compoundComponents}}
   FloatingArrow,
+{{/if}}
   arrow,
   useMergeRefs,
   limitShift,
@@ -224,6 +226,7 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
   }
 );
 
+{{#if features.compoundComponents}}
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
   Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
@@ -246,7 +249,9 @@ const InternalArrow = React.forwardRef<
     />
   );
 });
+{{/if}}
 
+{{#if features.compoundComponents}}
 const InternalClose = React.forwardRef<
   HTMLElement,
   React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }
@@ -276,6 +281,7 @@ const InternalClose = React.forwardRef<
     </button>
   );
 });
+{{/if}}
 
 {{#if features.compoundComponents}}
 export const PopoverRoot = InternalRoot;

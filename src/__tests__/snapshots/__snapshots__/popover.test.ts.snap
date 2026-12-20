@@ -1489,7 +1489,6 @@ import {
   type Placement,
   FloatingFocusManager,
   FloatingPortal,
-  FloatingArrow,
   arrow,
   useMergeRefs,
   limitShift,
@@ -1692,58 +1691,7 @@ const InternalContent = React.forwardRef<HTMLDivElement, PopoverContentProps>(
   }
 );
 
-const InternalArrow = React.forwardRef<
-  SVGSVGElement,
-  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
-    width?: number;
-    height?: number;
-    strokeWidth?: number;
-  }
->(function PopoverArrow(props, propRef) {
-  const { context: floatingContext, setArrowElement } = usePopoverContext();
-  const ref = useMergeRefs([setArrowElement, propRef]);
 
-  return (
-    <FloatingArrow
-      ref={ref}
-      context={floatingContext}
-      fill="var(--popover-background, var(--color-surface, white))"
-      stroke="var(--popover-border, var(--color-border))"
-      strokeWidth={1}
-      {...props}
-    />
-  );
-});
-
-const InternalClose = React.forwardRef<
-  HTMLElement,
-  React.ButtonHTMLAttributes<HTMLButtonElement> & { asChild?: boolean }
->(function PopoverClose({ asChild = false, children, onClick, ...props }, propRef) {
-  const { setOpen } = usePopoverContext();
-  const handleClick = (event: React.MouseEvent<any>) => {
-    onClick?.(event as any);
-    setOpen(false);
-  };
-
-  if (asChild && React.isValidElement(children)) {
-    const childProps = (children as any).props as any;
-    return React.cloneElement(children as any, {
-      ref: propRef as any,
-      ...props,
-      ...childProps,
-      onClick: (e: React.MouseEvent<any>) => {
-        childProps.onClick?.(e);
-        handleClick(e);
-      },
-    });
-  }
-
-  return (
-    <button type="button" ref={propRef as any} {...props} onClick={handleClick}>
-      {children}
-    </button>
-  );
-});
 
 /**
  * Popover - Monolithic wrapper for the compound components

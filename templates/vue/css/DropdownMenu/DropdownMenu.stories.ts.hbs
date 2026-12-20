@@ -1,5 +1,8 @@
+{{#if features.compoundComponents}}
 import { ref } from 'vue';
+{{/if}}
 import type { Meta, StoryObj } from '@storybook/vue3';
+{{#if features.compoundComponents}}
 import DropdownMenu, {
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -7,6 +10,9 @@ import DropdownMenu, {
   DropdownMenuSeparator,
   DropdownMenuLabel,
 } from './DropdownMenu.vue';
+{{else}}
+import DropdownMenu from './DropdownMenu.vue';
+{{/if}}
 
 const meta: Meta<typeof DropdownMenu> = {
   title: 'Crucible/DropdownMenu',

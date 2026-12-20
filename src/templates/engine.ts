@@ -12,6 +12,7 @@ import { pluginRegistry } from '../plugins/registry';
 import { IS_DEV_MODE } from '../config/dev-mode';
 
 Handlebars.registerHelper('eq', (a: any, b: any) => a === b);
+Handlebars.registerHelper('and', (a: any, b: any) => a && b);
 Handlebars.registerHelper('includes', (arr: any[], val: any) => arr?.includes(val));
 Handlebars.registerHelper('capitalize', (str: string) =>
   str ? str[0].toUpperCase() + str.slice(1) : str,

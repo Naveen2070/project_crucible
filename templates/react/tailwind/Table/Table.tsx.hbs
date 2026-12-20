@@ -1,7 +1,7 @@
-import React, { useState, useMemo, useCallback{{#unless features.compoundComponents}}, useRef, useEffect{{/unless}} } from 'react';
-import { sort, type SortDirection } from '../../utils/table-sorter';
-import { getPageData, getPageNumbers } from '../../utils/table-paginator';
-import { type VirtualState, HeadlessVirtualizer } from '../../utils/virtualizer';
+import { useState, useMemo, useCallback } from 'react';
+import { sort, type SortDirection } from './utils/table-sorter';
+import { getPageData, getPageNumbers } from './utils/table-paginator';
+import { type VirtualState } from './utils/virtualizer';
 
 export type TableVariant = {{#each variants}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
 export type TableSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unless}}{{/each}};
@@ -62,10 +62,6 @@ export const TableRoot = <T extends Record<string, unknown>>({
   rowKey,
   variant = 'default',
   size = 'md',
-  virtualize = false,
-  virtualizationThreshold = 100,
-  itemHeight = 44,
-  customVirtualState,
   paginationMode = 'client',
   pageSize = 10,
   page = 1,
@@ -89,10 +85,6 @@ export const TableRoot = <T extends Record<string, unknown>>({
   const [internalSortDir, setInternalSortDir] = useState<SortDirection>(sortDirection || 'asc');
   const [internalSelected, setInternalSelected] = useState<string[]>(selectedRows);
 
-  const shouldVirtualize = virtualize && customVirtualState !== undefined;
-  const virtualItems = customVirtualState?.virtualItems || [];
-  const totalHeight = customVirtualState?.totalHeight || 0;
-  const offsetY = customVirtualState?.offsetY || 0;
 
   const processedData = useMemo(() => {
     let result = [...data];
@@ -227,7 +219,7 @@ export const TableRoot = <T extends Record<string, unknown>>({
 
   return (
     <div className={wrapperClasses}>
-      <span aria-live="polite" className="sr-only" style=\{{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', borderWidth: 0 \}}>
+      <span aria-live="polite" className="sr-only" style=\{{ position: 'absolute', width: '1px', height: '1px', padding: 0, margin: '-1px', overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap', borderWidth: 0 }}>
         {internalSortKey ? `Sorted by ${internalSortKey} ${internalSortDir}` : ''}
       </span>
       <div className="overflow-auto">

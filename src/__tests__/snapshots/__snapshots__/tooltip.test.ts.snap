@@ -3629,7 +3629,6 @@ import {
   safePolygon,
   type Placement,
   FloatingPortal,
-  FloatingArrow,
   arrow,
   useMergeRefs,
   limitShift,
@@ -3829,28 +3828,6 @@ const InternalContent = React.forwardRef<HTMLDivElement, TooltipContentProps>(
   }
 );
 
-const InternalArrow = React.forwardRef<
-  SVGSVGElement,
-  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
-    width?: number;
-    height?: number;
-    strokeWidth?: number;
-  }
->(function TooltipArrow(props, propRef) {
-  const { context: floatingContext, setArrowElement } = useTooltipContext();
-  const ref = useMergeRefs([setArrowElement, propRef]);
-
-  return (
-    <FloatingArrow
-      ref={ref}
-      context={floatingContext}
-      fill="var(--tooltip-background, var(--color-surface, white))"
-      stroke="var(--tooltip-border, var(--color-border))"
-      strokeWidth={1}
-      {...props}
-    />
-  );
-});
 
 /**
  * Tooltip - Monolithic wrapper for the compound components

@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import React, { useEffect, useId, useRef{{#if features.compoundComponents}}, useState, createContext, useContext{{/if}} } from 'react';
 import { activateModal } from './utils/modal';
 {{> react/styles-import}}
 
@@ -171,7 +171,6 @@ export const Dialog: React.FC<DialogProps> = ({
   onClose,
   title,
   children,
-  variant = 'default',
   size = 'md',
   footer,
 }) => {

@@ -13,6 +13,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   compound components).
 - React compound `Table`: row checkboxes now select their row. `useTable()` callbacks are typed to
   match what they receive (`onSort(key)`, `onSelect(row)`).
+- Every React and Vue style system now type-checks, with compound components on or off.
+- React Tailwind `Table` no longer generates a syntax error; SCSS and Tailwind `Table` import their
+  utilities from `./utils/`.
+- Vue SCSS and Tailwind `Input` support `v-model`. `Select` now uses `modelValue` /
+  `update:modelValue` instead of `value` / `update:value`.
+- Vue SCSS `Button` types follow the configured variants and sizes.
 - Vue `Toast` promise story shows the file name instead of the literal `${data.name}`.
 
 ### Added
