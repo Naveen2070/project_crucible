@@ -121,7 +121,7 @@
     "vitest-axe": "^0.1.0"
   },
   "engines": {
-    "node": ">=22.12 <25"
+    "node": ">=22.12 <27"
   },
   "overrides": {
     "esbuild": "0.28.1"
