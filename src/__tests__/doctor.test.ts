@@ -119,4 +119,14 @@ describe('checkTheme', () => {
     await writeFile(path.join(DIR, 'src/index.css'), '@import "tailwindcss";\n@import "./components/theme.css";\n');
     expect(await checkTheme(cfg({ tailwindTheme: true }), DIR)).toEqual([]);
   });
+
+  it('ignores @import lines that are only in comments', async () => {
+    await writeFile(
+      path.join(DIR, 'src/components/theme.css'),
+      '/* Import it:\n *   @import "./components/theme.css";\n */\n@theme static {}',
+    );
+    await writeFile(path.join(DIR, 'src/index.scss'), '// @import "./components/theme.css";\n');
+    const out = await checkTheme(cfg({ tailwindTheme: true }), DIR);
+    expect(out[0]).toMatch(/never imported/);
+  });
 });

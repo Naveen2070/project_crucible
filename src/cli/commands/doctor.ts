@@ -124,7 +124,9 @@ async function isImported(cwd: string, file: string): Promise<boolean> {
   for (const entry of entries) {
     const name = String(entry);
     if (!/\.(css|scss)$/.test(name) || name.includes('node_modules')) continue;
-    if (re.test(await readFile(path.join(src, name), 'utf-8').catch(() => ''))) return true;
+    const css = await readFile(path.join(src, name), 'utf-8').catch(() => '');
+    // Commented-out imports do not count: the generated theme.css shows one in its own header.
+    if (re.test(css.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, ''))) return true;
   }
   return false;
 }

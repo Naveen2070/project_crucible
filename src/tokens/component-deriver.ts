@@ -139,7 +139,8 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     borderColor: 'var(--color-border)',
     hoverBg: 'var(--color-secondary)',
     pressedBg: 'var(--color-secondary)',
-    pressedColor: 'var(--color-primary)',
+    // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
+      pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
   pagination: {
     gap: 'calc(var(--spacing-unit) * 1)',

@@ -61,10 +61,10 @@ const descriptionId = {{#if vueUseId}}`dialog-desc-${useId()}`{{else}}`dialog-de
     <slot name="overlay" :close="onClose" :isOpen="isOpen">
       <div v-if="isOpen" class="dialog-overlay" @click="onClose">
         <slot name="content">
-          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-describedby="hasDescription ? descriptionId : undefined">
-            <slot name="header">
+          <div ref="dialogRef" tabindex="-1" :class="dialogClasses" @click.stop role="dialog" aria-modal="true" :aria-labelledby="titleId" :aria-label="title || undefined" :aria-describedby="hasDescription ? descriptionId : undefined">
+            <slot name="header" :title-id="titleId">
               <header class="dialog-header">
-                <slot name="title">
+                <slot name="title" :title-id="titleId">
                   <h2 :id="titleId" v-if="title" class="dialog-title">{{hbs "title"}}</h2>
                 </slot>
                 <slot name="description">

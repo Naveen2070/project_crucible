@@ -113,4 +113,20 @@ describe('runInit dark / colour flags', () => {
   it('rejects invalid flags', async () => {
     await expect(runInit({ yes: true, quiet: true, cwd: DIR, dark: 'x' })).rejects.toThrow(/--dark/);
   });
+
+  it('applies the preset over the values init copied into tokens, keeping real customisations', async () => {
+    await runInit({ yes: true, quiet: true, cwd: DIR });
+    const cfg = await readCfg();
+    cfg.tokens.color.success = '#00AA00';
+    await writeFile(CONFIG, JSON.stringify(cfg, null, 2));
+
+    await runTheme('soft', { cwd: DIR, quiet: true });
+
+    const css = await readFile(path.join(DIR, 'public/__generated__/tokens.css'), 'utf-8');
+    expect(css).toContain('--color-primary: #7C3AED');
+    expect(css).toContain('--color-success: #00AA00');
+    const next = await readCfg();
+    expect(next.tokens.color).toEqual({ success: '#00AA00' });
+    expect(next.tokens.components).toEqual(cfg.tokens.components);
+  });
 });

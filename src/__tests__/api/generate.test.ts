@@ -112,3 +112,12 @@ describe('generate() tailwind @theme', () => {
     expect(r.tailwindTheme).toBeUndefined();
   });
 });
+
+describe('generate() framework override', () => {
+  it('renders the requested framework even when the config names another', async () => {
+    const result = await req({ components: ['Button'], framework: Framework.Angular });
+    const names = Object.keys(result.components[0].files);
+    expect(names).toContain('button.component.ts');
+    expect(names).not.toContain('Button.tsx');
+  });
+});

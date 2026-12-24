@@ -6,8 +6,9 @@ export interface DismissOptions {
 }
 
 // Open layers, innermost last. Escape / outside-press only reach the topmost one, so a popover
-// inside a dialog closes first and the dialog stays open.
-const stack: object[] = [];
+// inside a dialog closes first and the dialog stays open. Shared by all copies of this file.
+const shared = globalThis as typeof globalThis & { __crucibleDismissStack?: object[] };
+const stack = (shared.__crucibleDismissStack ??= []);
 
 /** Calls `onDismiss` when the user presses Escape or clicks outside. Returns a cleanup function. */
 export function createDismiss(
@@ -24,7 +25,8 @@ export function createDismiss(
 
   const onKeydown = (event: KeyboardEvent) => {
     if (escape && event.key === 'Escape' && isTop()) {
-      event.stopPropagation();
+      // Immediate: layers below must not see this key press.
+      event.stopImmediatePropagation();
       onDismiss();
     }
   };

@@ -54,7 +54,7 @@ export class ToggleGroupComponent {
   };
 
   readonly itemClasses =
-    'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[var(--color-primary)] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
+    'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[color-mix(in_srgb,var(--color-primary)_80%,var(--color-text))] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
 
   itemClassList(): string {
     const outline = this.variant() === 'outline' ? ' border-l border-[var(--color-border)] first:border-l-0' : '';

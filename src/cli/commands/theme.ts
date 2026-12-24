@@ -19,6 +19,36 @@ export interface ThemeOptions {
 const DARK_CHOICES = ['auto', 'manual', 'off'];
 const FORMATS = ['hex', 'oklch'];
 
+const PRESET_GROUPS = ['color', 'radius', 'spacing', 'typography'] as const;
+
+/**
+ * Overrides in `tokens` beat the preset, and `init` writes a full copy of the minimal one. Values
+ * still equal to another preset are such copies, not customisations: drop them so the chosen preset
+ * shows. Anything edited by hand is kept and reported.
+ */
+function dropPresetCopies(tokens: Record<string, any>, target: string) {
+  const next = { ...tokens };
+  const others = Object.entries(PRESETS)
+    .filter(([preset]) => preset !== target)
+    .map(([, values]) => values as Record<string, Record<string, string>>);
+  const same = (a: unknown, b: unknown) => String(a).toLowerCase() === String(b).toLowerCase();
+  const kept: string[] = [];
+  let dropped = 0;
+
+  for (const group of PRESET_GROUPS) {
+    if (!next[group]) continue;
+    const entries = Object.entries(next[group]).filter(([key, value]) => {
+      const isCopy = others.some((p) => p[group][key] !== undefined && same(p[group][key], value));
+      if (isCopy) dropped++;
+      else kept.push(`${group}.${key}`);
+      return !isCopy;
+    });
+    if (entries.length) next[group] = Object.fromEntries(entries);
+    else delete next[group];
+  }
+  return { tokens: next, dropped, kept };
+}
+
 /**
  * Switch the theme preset, dark mode and colour format in crucible.config.json, then
  * regenerate tokens.css so the change shows up without a second command.
@@ -60,6 +90,14 @@ export async function runTheme(name: string | undefined, opts: ThemeOptions = {}
   if (name !== undefined && name !== raw.theme) {
     next.theme = name;
     changes.push(`theme → ${name}`);
+  }
+  if (name !== undefined && name in PRESETS && raw.tokens) {
+    const { tokens, dropped, kept } = dropPresetCopies(raw.tokens, name);
+    if (dropped) {
+      next.tokens = tokens;
+      changes.push(`removed ${dropped} copied preset value(s) from tokens`);
+      if (kept.length) changes.push(`kept your own: ${kept.join(', ')}`);
+    }
   }
   if (opts.dark !== undefined) {
     if (opts.dark === 'off') {

@@ -5,6 +5,8 @@ const meta: Meta<SliderComponent> = {
   title: 'Crucible/Slider',
   component: SliderComponent,
   tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { value: 0, min: 0, max: 100, step: 1, size: 'md', showValue: false, disabled: false },
   argTypes: {
     size: { control: 'select', options: {{> shared/size-options}} },
     min: { control: 'number' },

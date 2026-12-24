@@ -38,7 +38,7 @@ const SIZE_CLASSES: Record<ToggleGroupSize, string> = {
 };
 
 const ITEM =
-  'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[var(--color-primary)] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
+  'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[color-mix(in_srgb,var(--color-primary)_80%,var(--color-text))] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
 
 export const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
   (

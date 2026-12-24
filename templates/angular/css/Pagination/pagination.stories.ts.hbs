@@ -5,6 +5,8 @@ const meta: Meta<PaginationComponent> = {
   title: 'Crucible/Pagination',
   component: PaginationComponent,
   tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { page: 1, pageCount: 1, siblingCount: 1, boundaryCount: 1, disabled: false, size: 'md' },
   argTypes: {
     size: { control: 'select', options: {{> shared/size-options}} },
     siblingCount: { control: { type: 'number', min: 0, max: 3 } },

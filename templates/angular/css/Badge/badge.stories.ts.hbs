@@ -5,6 +5,8 @@ const meta: Meta<BadgeComponent> = {
   title: 'Crucible/Badge',
   component: BadgeComponent,
   tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { variant: 'default', size: 'md' },
   argTypes: {
     variant: { control: 'select', options: {{> shared/variant-options}} },
     size:    { control: 'select', options: {{> shared/size-options}} },

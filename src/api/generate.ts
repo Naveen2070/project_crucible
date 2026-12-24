@@ -62,7 +62,9 @@ export interface GenerateResult {
 }
 
 export async function generate(req: GenerateRequest): Promise<GenerateResult> {
-  const { components, cwd, outDir, config, framework, generateStories } = req;
+  const { components, cwd, outDir, framework, generateStories } = req;
+  // The model and tokens read config.framework, so an explicit request has to win over it.
+  const config = { ...req.config, framework };
   const vueUseId = req.vueUseId ?? true;
 
   const tokens = resolveTokens(config);
