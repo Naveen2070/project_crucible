@@ -21,7 +21,7 @@ that live in your project, not a package that sits in `node_modules`.
 [![CI](https://github.com/Naveen2070/project_crucible/actions/workflows/test.yml/badge.svg)](https://github.com/Naveen2070/project_crucible/actions/workflows/test.yml)
 [![Changelog](https://img.shields.io/badge/changelog-keep--a--changelog-orange.svg)](CHANGELOG.md)
 [![Local-first](https://img.shields.io/badge/local--first-zero%20runtime%20deps-success.svg)](#why-crucible)
-[![Socket Badge](https://badge.socket.dev/npm/package/@cruciblelab/crucible/1.2.2)](https://badge.socket.dev/npm/package/@cruciblelab/crucible/1.2.2)
+[![Socket Badge](https://badge.socket.dev/npm/package/@cruciblelab/crucible/1.3.0)](https://badge.socket.dev/npm/package/@cruciblelab/crucible/1.3.0)
 
 [![GitHub Stars](https://img.shields.io/github/stars/Naveen2070/project_crucible.svg?style=social)](https://github.com/Naveen2070/project_crucible/stargazers)
 [![GitHub Forks](https://img.shields.io/github/forks/Naveen2070/project_crucible.svg?style=social)](https://github.com/Naveen2070/project_crucible/network/members)
@@ -97,7 +97,7 @@ npx crucible add Button
 | **Dependency Resolution** | Auto-scaffolds Button for Select/Dialog                      |
 | **Interactive CLI**       | Guided setup + `crucible ui` console (@inquirer/prompts)     |
 | **Prettier Integration**  | Auto-format all generated code                               |
-| **Test Coverage**         | 556 unit tests + 245 E2E phases                              |
+| **Test Coverage**         | 841 unit tests + 323 E2E phases                              |
 
 <p align="center"><img src="assets/mascot.png" alt="Mascot" width="300"></p>
 
@@ -324,6 +324,19 @@ crucible remove Button --dry-run # Show what would be removed
 `status` exits non-zero when tracked files are missing or the config/engine has drifted (handy in
 CI). `update` and `remove` operate on the components recorded in `.crucible/manifest.json`.
 
+### Upgrade & Theme
+
+```bash
+crucible audit             # Classify drift; exits 1 if anything diverged
+crucible upgrade --dry-run # Preview the 3-way merge
+crucible upgrade           # Merge template updates into edited files
+crucible upgrade -i        # Resolve conflicts hunk by hunk
+crucible restore           # Put back the newest pre-upgrade backup
+crucible theme soft        # Switch preset (--dark, --color-format, --tailwind-theme)
+```
+
+See [Keeping generated components up to date](./docs/migrating-generated-code.md).
+
 ### Tokens
 
 ```bash
@@ -485,6 +498,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) befo
 
 | Version | Status    | Description                                                                                    |
 | ------- | --------- | ---------------------------------------------------------------------------------------------- |
+| v1.3.0  | ✅ Stable | Migration engine (`upgrade`, `audit`, `restore`), `theme`, Pagination, ToggleGroup, Sheet, Slider |
 | v1.2.2  | ✅ Stable | React Native kit completion - 18 mobile components × NativeWind + StyleSheet, Expo playground |
 | v1.2.1  | ✅ Stable | Template engine performance fix and dependency updates                                         |
 | v1.2.0  | ✅ Stable | CLI interactive UI wizard, component lifecycle commands, strict plugin mode, and optimizations   |

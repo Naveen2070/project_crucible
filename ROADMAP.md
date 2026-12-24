@@ -4,7 +4,7 @@
 >
 > **shadcn for multi-framework teams + automation**
 
-**Current Version:** 1.2.2 | **Last Updated:** 29-08-2026
+**Current Version:** 1.3.0 | **Last Updated:** 24-12-2026
 
 ---
 
@@ -148,10 +148,10 @@ pattern:
 
 | Component                                                                | Description                        | Target  |
 | ------------------------------------------------------------------------ | ---------------------------------- | ------- |
-| Tag                                                                      | Removable/closable tag chip        | v1.3    |
-| Pagination                                                               | Standalone page navigation control | v1.3    |
-| Combobox                                                                 | Autocomplete / filterable Select   | v1.3    |
-| Slider                                                                   | Range input with keyboard support  | v1.3    |
+| Tag                                                                      | Removable/closable tag chip        | 1.3.x   |
+| Pagination                                                               | Standalone page navigation control | ✅ v1.3 |
+| Combobox                                                                 | Autocomplete / filterable Select   | 1.3.x   |
+| Slider                                                                   | Range input with keyboard support  | ✅ v1.3 |
 | Tabs Vertical presets · Toast promise helpers · more compound primitives | Incremental                        | rolling |
 
 > Have a component you need? Local **plugins** (see v1.1 below) let you add your own today without
@@ -276,7 +276,7 @@ runtime; **no engine code changes are needed to add a component** — just a man
 
 ---
 
-## v1.3 — Migration Engine 🚧 In Progress
+## v1.3 — Migration Engine ✅ Shipped (December 2026)
 
 ### The Problem
 
@@ -394,7 +394,7 @@ Additional components beyond the current roadmap timeline. Priority re-evaluated
 | 1.2.0   | CLI lifecycle, interactive console & DX                      | ✅ 23-07-2026  |
 | 1.2.1   | Template engine performance fix and dependency updates       | ✅ 30-07-2026  |
 | 1.2.2   | React Native kit completion (18 components) + Expo playground | ✅ 29-08-2026  |
-| 1.3.0   | Migration engine                                             | Q4 2026       |
+| 1.3.0   | Migration engine                                             | ✅ 24-12-2026 |
 | 1.4.0   | Studio                                                       | Q2 2027       |
 | 1.5.0   | Ecosystem & examples                                         | Q3 2027       |
 | 2.0.0   | Go binary                                                    | 2028          |
