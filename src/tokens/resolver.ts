@@ -71,6 +71,17 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
     nativewindColors[key] = { DEFAULT: merged.color[key as keyof typeof merged.color], foreground: value };
   }
 
+  // Further colors the component templates use, derived unless the config sets them.
+  const derived = (c: Record<string, string>) => ({
+    foreground: css(c.text),
+    accent: css(c.secondary),
+    muted: css(c.secondary),
+    'primary-light': `color-mix(in srgb, ${css(c.primary)} 12%, transparent)`,
+  });
+  for (const [key, value] of Object.entries(derived(merged.color))) {
+    cssVars[`--color-${key}`] ??= value;
+  }
+
   // Base foreground variable
   cssVars['--foreground'] = css(merged.color.text ?? '#1A1A2E');
   js['foreground'] = merged.color.text ?? '#1A1A2E';
@@ -113,6 +124,9 @@ export function resolveTokens(config: CrucibleConfig): ResolvedTokens {
     };
     for (const [key, value] of Object.entries(darkForegroundMap)) {
       darkCssVars[`--color-${key}-foreground`] = css(value);
+    }
+    for (const [key, value] of Object.entries(derived(darkColors))) {
+      darkCssVars[`--color-${key}`] ??= value;
     }
     // Base dark foreground
     darkCssVars['--foreground'] = css(darkColors.text ?? '#f1f5f9');

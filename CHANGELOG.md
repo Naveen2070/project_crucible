@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased] - v1.3 Migration Engine
 
+### Upgrade notes
+
+- **React + SCSS:** components no longer carry their own copy of the global tokens, so your app must load `tokens.css`. The CLI links it in `index.html` when that file exists; otherwise import it yourself.
+- **Custom colors in a 1.2.2 project:** 1.2.2 kept no record of the generated token file, so if you change a custom value in `crucible.config.json`, the old value is kept and listed. Run `crucible tokens --force` to apply the config (the old file is backed up).
+- `tokens.css` now defines `--color-foreground`, `--color-accent`, `--color-muted` and `--color-primary-light`, which some components used without a definition. `add` and `upgrade` add them to an existing file.
+
 ### Fixed
 
 - Generated React and Vue components and stories type-check in the default setup (CSS Modules,
