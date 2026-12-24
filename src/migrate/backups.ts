@@ -3,6 +3,8 @@ import { writeFile, mkdir, readdir, rm, readFile, stat } from 'node:fs/promises'
 
 export const BACKUP_DIR = '.crucible/backups';
 export const MAX_BACKUPS = 5;
+/** Marks a backed-up file whose path is relative to the project, not to the components folder. */
+export const PROJECT_PREFIX = '@project/';
 
 export async function backupFile(cwd: string, timestamp: string, hashKey: string, content: string) {
   const dest = path.join(cwd, BACKUP_DIR, timestamp, hashKey);

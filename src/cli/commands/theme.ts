@@ -51,7 +51,7 @@ function dropPresetCopies(tokens: Record<string, any>, target: string) {
 
 /**
  * Switch the theme preset, dark mode and colour format in crucible.config.json, then
- * regenerate tokens.css so the change shows up without a second command.
+ * update tokens.css (keeping hand edits) so the change shows up without a second command.
  */
 export async function runTheme(name: string | undefined, opts: ThemeOptions = {}) {
   const cwd = path.resolve(process.cwd(), opts.cwd || '.');
@@ -138,5 +138,5 @@ export async function runTheme(name: string | undefined, opts: ThemeOptions = {}
 
   await writeFile(configPath, JSON.stringify(next, null, 2) + '\n', 'utf-8');
   for (const c of changes) log(ansis.green(`✔ ${c}`));
-  await runTokens({ force: true, quiet: opts.quiet, cwd });
+  await runTokens({ merge: true, quiet: opts.quiet, cwd });
 }

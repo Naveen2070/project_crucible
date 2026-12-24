@@ -2,7 +2,7 @@ import path from 'path';
 import { writeFile, mkdir } from 'node:fs/promises';
 import ansis from 'ansis';
 import { resolveOutputDir } from '../utils/output-dir';
-import { listBackups, readBackup } from '../../migrate/backups';
+import { listBackups, readBackup, PROJECT_PREFIX } from '../../migrate/backups';
 
 export interface RestoreOptions {
   /** Backup run to restore from (ISO-ish timestamp as printed by `--list`). Default: newest. */
@@ -59,7 +59,9 @@ export async function runRestore(components: string[], opts: RestoreOptions = {}
       if (!opts.quiet) console.log(`  ~ ${hashKey}`);
       continue;
     }
-    const dest = path.join(outDir, hashKey);
+    const dest = hashKey.startsWith(PROJECT_PREFIX)
+      ? path.join(cwd, hashKey.slice(PROJECT_PREFIX.length))
+      : path.join(outDir, hashKey);
     await mkdir(path.dirname(dest), { recursive: true });
     await writeFile(dest, await readBackup(cwd, run.timestamp, hashKey), 'utf-8');
     if (!opts.quiet) console.log(ansis.green(`✓  ${hashKey}`));

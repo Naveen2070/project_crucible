@@ -1,5 +1,6 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'path';
+import { toLF } from '../migrate/merge';
 
 const UTILS_DIR = path.join(__dirname, '../../templates/shared/utils');
 
@@ -24,4 +25,14 @@ export function withUtilDependencies(utils: string[], utilsDir: string = UTILS_D
   }
 
   return result;
+}
+
+/** Shared helpers as component files: `utils/<name>.ts` → source, to be written verbatim. */
+export function readUtilFiles(utils: string[]): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const util of utils) {
+    const src = path.join(UTILS_DIR, `${util}.ts`);
+    if (existsSync(src)) files[`utils/${util}.ts`] = toLF(readFileSync(src, 'utf-8'));
+  }
+  return files;
 }

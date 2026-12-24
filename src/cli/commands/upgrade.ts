@@ -1,13 +1,18 @@
 import path from 'path';
+import { readFile } from 'node:fs/promises';
 import ansis from 'ansis';
 import { select } from '@inquirer/prompts';
 import { readConfig } from '../../config/reader';
-import { loadHashes, saveHashes, writeFiles } from '../../scaffold/writer';
+import { hashContent, loadHashes, saveHashes, writeFiles } from '../../scaffold/writer';
 import { backupFile, pruneBackups } from '../../migrate/backups';
 import { runCodemods } from '../../migrate/codemods';
+import { knownBase } from '../../migrate/classify';
 import { resolveOutputDir } from '../utils/output-dir';
-import { classifyTree, ReportFileState } from '../../migrate/report';
-import { mergeThreeWay, mergeThreeWayByHunk, ConflictHunk } from '../../migrate/merge';
+import { classifyTree, syncEngineVersion, ReportFileState } from '../../migrate/report';
+import { mergeThreeWay, mergeThreeWayByHunk, toLF, ConflictHunk } from '../../migrate/merge';
+import { pathExists } from '../../utils/fs';
+import { getEngineVersion } from '../../components/model';
+import { hasConfigChanged, syncTokenFiles } from '../../tokens/sync';
 import { Framework, StyleSystem } from '../../core/enums';
 
 export type UpgradeStrategy = 'ours' | 'theirs' | 'merge';
@@ -92,9 +97,16 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
   if (fromVersion) {
     const targets =
       components && components.length > 0 ? components.map(capitalizeFirst) : undefined;
-    const hashKeys = Object.keys(manifest.files).filter(
-      (k) => !targets || targets.includes(k.split('/')[0]),
-    );
+    const hashKeys: string[] = [];
+    for (const [key, meta] of Object.entries(manifest.files)) {
+      if (targets && !targets.includes(key.split('/')[0])) continue;
+      const file = path.join(outDir, key);
+      if (!(await pathExists(file))) continue;
+      // Untouched files get the new template as is; a codemod would only make them look edited.
+      const ours = await readFile(file, 'utf-8');
+      const base = knownBase(meta, ours);
+      if (base === undefined || toLF(base) !== toLF(ours)) hashKeys.push(key);
+    }
     const changes = await runCodemods({
       cwd,
       outDir,
@@ -113,13 +125,9 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
     }
   }
 
+  const tree = { cwd, outDir, config, framework, generateStories, manifest };
   const report = await classifyTree({
-    cwd,
-    outDir,
-    config,
-    framework,
-    generateStories,
-    manifest,
+    ...tree,
     components: components && components.length > 0 ? components.map(capitalizeFirst) : undefined,
   });
 
@@ -131,6 +139,17 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
       .map(({ s, n }) => `${n} ${LABEL[s]}`);
     console.log(`  ${parts.length > 0 ? parts.join(', ') : 'nothing tracked'}\n`);
   }
+
+  await syncTokenFiles({
+    cwd,
+    outDir,
+    config: { ...config, framework },
+    manifest,
+    configChanged: await hasConfigChanged(cwd, manifest),
+    backupTimestamp: opts.backup !== false ? timestamp : undefined,
+    dryRun: opts.dryRun,
+    quiet: opts.quiet,
+  });
 
   if (opts.dryRun) {
     for (const f of report.files) {
@@ -145,18 +164,37 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
   let unresolvedConflicts = 0;
 
   for (const f of report.files) {
-    // clean: bytes identical to what's already on disk/manifest — nothing to do.
     // orphaned: no template to render against — never touched, never deleted (D6).
-    if (f.state === 'clean' || f.state === 'orphaned') continue;
+    if (f.state === 'orphaned') continue;
+    // clean: nothing to write, but record the base if a legacy project had none, so the next
+    // template change can be merged (and an untouched helper recognised as such).
+    if (f.state === 'clean') {
+      const meta = manifest.files[f.hashKey];
+      if (meta?.baseContent === undefined && f.base !== undefined) {
+        manifest.files[f.hashKey] = {
+          ...meta,
+          generatedAt: meta?.generatedAt ?? new Date().toISOString(),
+          contentHash: hashContent(f.base),
+          baseContent: f.base,
+        };
+        manifest.version = 2;
+      }
+      continue;
+    }
 
     let finalText: string | undefined;
-    // Set when finalText is a merge result: BASE must stay the pristine upstream render.
-    let mergedWrite = false;
 
     if (f.state === 'upstream-updated' || f.state === 'new') {
       finalText = f.theirs;
     } else if (f.state === 'user-edited') {
-      continue; // keep OURS — no write, no manifest change
+      // keep OURS — no write, no manifest change
+      if (f.base === undefined && !opts.quiet) {
+        console.log(
+          ansis.yellow(`⚠  ${f.hashKey} kept: it differs from the new template, and there is`) +
+            ansis.yellow(` no recorded original to merge from. Compare with \`crucible diff\`.`),
+        );
+      }
+      continue;
     } else {
       // diverged
       if (opts.strategy === 'ours') {
@@ -174,13 +212,10 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
           );
           if (byHunk.skipped) continue;
           finalText = byHunk.text;
-          mergedWrite = true;
         } else if (merged.clean) {
           finalText = merged.text;
-          mergedWrite = true;
         } else if (opts.yes || !process.stdout.isTTY) {
           finalText = merged.text; // written with <<<<<<< markers; caller must resolve by hand
-          mergedWrite = true;
           unresolvedConflicts++;
         } else {
           const choice = await select({
@@ -196,7 +231,6 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
           if (choice === 'theirs') finalText = f.theirs;
           else {
             finalText = merged.text;
-            mergedWrite = true;
             unresolvedConflicts++;
           }
         }
@@ -216,12 +250,13 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
       force: true,
       quiet: true,
       hashes: manifest,
-      baseContent: mergedWrite ? { [filename]: f.theirs ?? '' } : undefined,
+      baseContent: { [filename]: f.theirs ?? '' }, // BASE is always the pristine upstream render
     });
     wrote++;
     if (!opts.quiet) console.log(ansis.green(`✓  ${f.hashKey}`));
   }
 
+  const behind = await syncEngineVersion(tree);
   await saveHashes(manifest, cwd);
   if (opts.backup !== false) await pruneBackups(cwd);
 
@@ -230,6 +265,15 @@ export async function runUpgrade(components: string[], opts: UpgradeOptions = {}
     if (unresolvedConflicts > 0) {
       console.log(
         ansis.red(`${unresolvedConflicts} file(s) written with unresolved conflict markers.`),
+      );
+    }
+    if (behind.length > 0) {
+      const more = behind.length > 5 ? `, … (${behind.length} files)` : '';
+      console.log(
+        ansis.gray(
+          `Engine version stays at v${manifest.engineVersion}, not on v${getEngineVersion()} templates yet: ` +
+            behind.slice(0, 5).join(', ') + more,
+        ),
       );
     }
     console.log('');

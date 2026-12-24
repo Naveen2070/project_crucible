@@ -1,15 +1,17 @@
 import path from 'path';
 import ansis from 'ansis';
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { readFile, mkdir } from 'node:fs/promises';
 import { checkbox, confirm } from '@inquirer/prompts';
 import { readConfig } from '../../config/reader';
 import { resolveTokens } from '../../tokens/resolver';
-import { getTokensOutDir } from '../../tokens/output-path';
 import { getEngineVersion } from '../../components/model';
 import { cleanupWatchers } from '../../templates/engine';
 import { generate } from '../../api/generate';
+import { readUtilFiles } from '../../api/util-deps';
 import { writeFiles, loadHashes, saveHashes, hashContent } from '../../scaffold/writer';
+import { syncEngineVersion } from '../../migrate/report';
+import { pruneBackups } from '../../migrate/backups';
+import { hasConfigChanged, syncTokenFiles } from '../../tokens/sync';
 import { registry } from '../../registry/components';
 import { pluginRegistry } from '../../plugins/registry';
 import { checkAndSetupTailwind } from '../utils/tailwind';
@@ -25,24 +27,6 @@ import { runUpgrade } from './upgrade';
 
 function capitalizeFirst(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1);
-}
-
-async function copyUtilsFiles(utils: string[], outDir: string, componentName: string) {
-  if (!utils || utils.length === 0) return;
-
-  const utilsDir = path.join(outDir, componentName, 'utils');
-  await mkdir(utilsDir, { recursive: true });
-
-  const templateUtilsDir = path.join(__dirname, '../../../templates/shared/utils');
-
-  for (const util of utils) {
-    const src = path.join(templateUtilsDir, `${util}.ts`);
-    const dest = path.join(utilsDir, `${util}.ts`);
-
-    if (existsSync(src)) {
-      await copyFile(src, dest);
-    }
-  }
 }
 
 /**
@@ -266,11 +250,7 @@ export async function runAdd(components: string[], opts: any) {
 
     const hashes = await loadHashes(cwd);
 
-    const configPath = path.join(cwd, 'crucible.config.json');
-    const currentConfigHash = (await pathExists(configPath))
-      ? hashContent(await readFile(configPath, 'utf-8'))
-      : '';
-    const configChanged = hashes.configHash && currentConfigHash !== hashes.configHash;
+    const configChanged = await hasConfigChanged(cwd, hashes);
 
     if (configChanged && !opts.quiet) {
       console.warn(ansis.yellow(`⚠ Config file has changed since last generation.`));
@@ -279,45 +259,28 @@ export async function runAdd(components: string[], opts: any) {
       );
     }
 
-    // Populate manifest metadata once (engineVersion + current configHash). The shared
-    // `hashes` object is passed to every writeFiles call, so this avoids re-reading
-    // package.json and crucible.config.json once per component.
-    hashes.engineVersion = getEngineVersion();
-    hashes.configHash = currentConfigHash;
+    // Populate manifest metadata once. The shared `hashes` object is passed to every writeFiles
+    // call, so this avoids re-reading crucible.config.json once per component.
+    const configPath = path.join(cwd, 'crucible.config.json');
+    hashes.configHash = (await pathExists(configPath))
+      ? hashContent(await readFile(configPath, 'utf-8'))
+      : '';
 
     await mkdir(outDir, { recursive: true });
 
-    const tokensOutDir = getTokensOutDir(cwd, framework);
-    await mkdir(tokensOutDir, { recursive: true });
-    const tokensFilename = result.tokens.filename;
-    const tokensPath = path.join(tokensOutDir, tokensFilename);
-
-    if (!(await pathExists(tokensPath)) || configChanged) {
-      await writeFile(tokensPath, result.tokens.content);
-      if (!opts.quiet) {
-        console.log(
-          ansis.gray(
-            configChanged
-              ? `  Updated ${tokensFilename} (config changed)`
-              : `  Created ${tokensFilename}`,
-          ),
-        );
-      }
-    }
-
-    if (result.tailwindTheme) {
-      const themePath = path.join(outDir, result.tailwindTheme.filename);
-      if (!(await pathExists(themePath)) || configChanged) {
-        await writeFile(themePath, result.tailwindTheme.content);
-        if (!opts.quiet) {
-          console.log(
-            ansis.gray(
-              `  Wrote ${path.relative(cwd, themePath)} — add @import "./${path.relative(path.join(cwd, 'src'), themePath).split(path.sep).join('/')}"; after @import "tailwindcss";`,
-            ),
-          );
-        }
-      }
-    }
+    const backupTimestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    await syncTokenFiles({
+      cwd,
+      outDir,
+      config,
+      manifest: hashes,
+      configChanged,
+      create: true,
+      backupTimestamp,
+      dryRun: opts.dryRun,
+      quiet: opts.quiet,
+    });
+    if (!opts.dryRun) await pruneBackups(cwd);
 
     // Import tokens.css into index.html
     await importTokensInIndexHtml(framework, cwd);
@@ -328,18 +291,16 @@ export async function runAdd(components: string[], opts: any) {
 
         const pluginId = pluginRegistry.getComponentPluginId(comp) || 'core';
 
-        const writeResult = await writeFiles(files, outDir, comp, {
+        const utilFiles = readUtilFiles(usedUtils);
+        const writeResult = await writeFiles({ ...files, ...utilFiles }, outDir, comp, {
           force: opts.force,
           dryRun: opts.dryRun,
           quiet: opts.quiet,
           cwd,
           hashes,
           source: { root: pluginId },
+          baseContent: utilFiles,
         });
-
-        if (usedUtils.length > 0) {
-          await copyUtilsFiles(usedUtils, outDir, comp);
-        }
 
         const storiesNote = generateStories ? ' + story' : '';
         const dryRunNote = opts.dryRun ? ansis.yellow(' (dry-run)') : '';
@@ -378,6 +339,7 @@ export async function runAdd(components: string[], opts: any) {
     }
 
     if (!opts.dryRun) {
+      await syncEngineVersion({ cwd, outDir, config, framework, generateStories, manifest: hashes });
       await saveHashes(hashes, cwd);
     }
     await cleanupWatchers();

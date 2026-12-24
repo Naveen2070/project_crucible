@@ -124,7 +124,7 @@ export async function runStatus(opts: StatusOptions = {}) {
   if (engineStale) {
     console.log(
       ansis.yellow(
-        `⚠ Engine updated (${manifest.engineVersion} → ${engineVersion}) — regenerate to pick up template changes.`,
+        `⚠ Engine updated (${manifest.engineVersion} → ${engineVersion}) — run \`crucible upgrade\` to merge template changes.`,
       ),
     );
   }
@@ -151,7 +151,7 @@ export async function runStatus(opts: StatusOptions = {}) {
   if (summary.modified > 0) {
     console.log(ansis.gray('  Modified files are user-edited; `crucible add <C> --force` overwrites them.'));
   }
-  if (configStale || engineStale || summary.missing > 0) {
+  if (configStale || summary.missing > 0) {
     console.log(ansis.gray('  Run `crucible update` to regenerate (preserves your edits).'));
   }
   console.log('');

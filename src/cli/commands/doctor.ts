@@ -419,7 +419,7 @@ export async function runDoctor(opts: { cwd?: string; json?: boolean } = {}) {
           if (engineStale) {
             log(
               ansis.gray(
-                `  - Engine updated (${manifest.engineVersion} -> ${pkgVersion}). Regenerate with: npx crucible add ${compArray.join(' ')} --force`,
+                `  - Engine updated (${manifest.engineVersion} -> ${pkgVersion}). Merge template changes with: npx crucible upgrade`,
               ),
             );
           }
