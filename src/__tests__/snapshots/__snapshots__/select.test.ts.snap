@@ -460,7 +460,7 @@ exports[`Select snapshots > css mode snapshot 2`] = `
 
 exports[`Select snapshots > css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Select } from './Select';
 
 const meta: Meta<typeof Select> = {
@@ -930,7 +930,7 @@ SelectError.displayName = 'Select.Error';
 
 exports[`Select snapshots > tailwind mode snapshot 2`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Select } from './Select';
 
 const meta: Meta<typeof Select> = {

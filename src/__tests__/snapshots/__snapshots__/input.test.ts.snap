@@ -286,7 +286,6 @@ exports[`Input snapshots > css mode snapshot 2`] = `
 
 exports[`Input snapshots > css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Input } from './Input';
 
 const meta: Meta<typeof Input> = {
@@ -571,7 +570,6 @@ InputHint.displayName = 'Input.Hint';
 
 exports[`Input snapshots > tailwind mode snapshot 2`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Input } from './Input';
 
 const meta: Meta<typeof Input> = {

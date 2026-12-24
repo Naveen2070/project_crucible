@@ -1,0 +1,42 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { SheetComponent } from './sheet.component';
+
+const meta: Meta<SheetComponent> = {
+  title: 'Crucible/Sheet',
+  component: SheetComponent,
+  tags: ['autodocs'],
+  parameters: { layout: 'fullscreen' },
+  argTypes: {
+    side: { control: 'select', options: ['right', 'left', 'top', 'bottom'] },
+    size: { control: 'select', options: {{> shared/size-options}} },
+  },
+};
+
+export default meta;
+type Story = StoryObj<SheetComponent>;
+
+const template = `
+  <div style="padding: 24px">
+    <button type="button" (click)="isOpen = true">Open sheet</button>
+    <app-sheet [isOpen]="isOpen" [side]="side" [size]="size" title="Edit profile" description="Make changes to your profile here." (close)="isOpen = false">
+      <p>Sheet content goes here.</p>
+      <button sheet-footer type="button" (click)="isOpen = false">Save</button>
+    </app-sheet>
+  </div>`;
+
+export const Default: Story = {
+  args: { side: 'right', size: 'md' },
+  render: (args) => ({ props: { ...args, isOpen: false }, template }),
+};
+
+export const Left: Story = { args: { side: 'left' }, render: (args) => ({ props: { ...args, isOpen: false }, template }) };
+export const Top: Story = { args: { side: 'top' }, render: (args) => ({ props: { ...args, isOpen: false }, template }) };
+export const Bottom: Story = { args: { side: 'bottom' }, render: (args) => ({ props: { ...args, isOpen: false }, template }) };
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { size: '{{this}}' },
+  render: (args) => ({ props: { ...args, isOpen: false }, template }),
+};
+
+{{/each}}

@@ -3,9 +3,12 @@ import path from 'path';
 import { CrucibleConfig } from '../config/reader';
 import { Framework } from '../core/enums';
 import { generate } from '../api/generate';
+import { readUtilFiles } from '../api/util-deps';
 import { formatFile, Manifest } from '../scaffold/writer';
+import { getEngineVersion } from '../components/model';
 import { trackedComponents } from '../cli/utils/output-dir';
 import { pathExists } from '../utils/fs';
+import { detectVueVersion, supportsVueUseId } from '../utils/semver';
 import { pluginRegistry } from '../plugins/registry';
 import { classifyFile, FileState } from './classify';
 
@@ -65,13 +68,18 @@ export async function classifyTree(opts: ClassifyOptions): Promise<Classificatio
       config: opts.config,
       framework: opts.framework,
       generateStories: opts.generateStories,
+      // Same choice as `add`, or an upgrade would write useId() into a Vue < 3.5 project.
+      vueUseId:
+        opts.framework !== Framework.Vue || supportsVueUseId(await detectVueVersion(opts.cwd)),
     });
 
     for (const generated of result.components) {
-      for (const [filename, raw] of Object.entries(generated.files)) {
+      // Helpers first, so an interrupted upgrade never leaves a component importing a missing one.
+      const utilFiles = readUtilFiles(generated.usedUtils);
+      for (const [filename, raw] of Object.entries({ ...utilFiles, ...generated.files })) {
         const hashKey = `${generated.name}/${filename}`;
         const onDiskPath = path.join(opts.outDir, generated.name, filename);
-        const theirs = await formatFile(raw, onDiskPath, opts.cwd);
+        const theirs = filename in utilFiles ? raw : await formatFile(raw, onDiskPath, opts.cwd);
 
         if (!(await pathExists(onDiskPath))) {
           files.push({ hashKey, state: 'new', theirs });
@@ -89,4 +97,41 @@ export async function classifyTree(opts: ClassifyOptions): Promise<Classificatio
   for (const f of files) counts[f.state] = (counts[f.state] ?? 0) + 1;
 
   return { files, counts };
+}
+
+/**
+ * `manifest.engineVersion` says that every tracked file is based on that engine's templates, so
+ * `add` and `upgrade` may only advance it when that is true of the whole project, not just of the
+ * components they were given. Returns the files that hold it back. Edits are fine as long as the
+ * file's recorded base is current; orphaned files have no template and don't count.
+ */
+export async function syncEngineVersion(opts: ClassifyOptions): Promise<string[]> {
+  const { manifest } = opts;
+  if (manifest.engineVersion === getEngineVersion()) return [];
+
+  let files: ReportFileEntry[];
+  try {
+    ({ files } = await classifyTree({ ...opts, components: undefined }));
+  } catch {
+    return []; // can't tell (e.g. a component that no longer renders): claim nothing
+  }
+
+  const tracked = new Set(trackedComponents(manifest.files));
+  const checked = new Set(files.map((f) => f.hashKey));
+  const behind = files
+    .filter((f) => tracked.has(f.hashKey.split('/')[0]))
+    .filter(
+      (f) =>
+        ['upstream-updated', 'diverged', 'new'].includes(f.state) ||
+        (f.state === 'user-edited' &&
+          (f.base === undefined || /^<{7}\r?$/m.test(f.ours ?? ''))),
+    )
+    .map((f) => f.hashKey);
+  // Stories made with `--stories` are not rendered (so not checked) unless it is passed again.
+  behind.push(
+    ...Object.keys(manifest.files).filter((k) => k.includes('.stories.') && !checked.has(k)),
+  );
+
+  if (behind.length === 0) manifest.engineVersion = getEngineVersion();
+  return behind;
 }

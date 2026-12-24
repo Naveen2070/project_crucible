@@ -1,14 +1,15 @@
-{{> react/stories-header}}
+{{> react/stories-header usesState=true}}
   argTypes: {
+{{#unless features.compoundComponents}}
     variant:  { control: 'select', options: {{> shared/variant-options}} },
+{{/unless}}
     size:     { control: 'select', options: {{> shared/size-options}} },
   },
 {{> react/stories-footer}}
-import { Button } from '../Button/Button';
 
 {{#if features.compoundComponents}}
 export const Default: Story = {
-  args: { variant: 'default', size: 'md' },
+  args: { size: 'md' },
   render: (args) => {
     const [isOpen, setIsOpen] = useState(false);
     return (
@@ -37,35 +38,6 @@ export const Default: Story = {
     );
   },
 };
-
-{{#each variants}}
-{{#unless (eq this "default")}}
-export const {{capitalize this}}: Story = {
-  args: { variant: '{{this}}' },
-  render: (args) => {
-    const [isOpen, setIsOpen] = useState(false);
-    return (
-      <div style=\{{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <button onClick={() => setIsOpen(true)}>Open {{capitalize this}} Dialog</button>
-        <Dialog {...args} isOpen={isOpen} onClose={() => setIsOpen(false)}>
-          <Dialog.Overlay>
-            <Dialog.Content>
-              <Dialog.Header>
-                <Dialog.Title>{{capitalize this}} Variant</Dialog.Title>
-                <Dialog.Close />
-              </Dialog.Header>
-              <Dialog.Body>
-                <p>Dialog content with {{this}} variant.</p>
-              </Dialog.Body>
-            </Dialog.Content>
-          </Dialog.Overlay>
-        </Dialog>
-      </div>
-    );
-  },
-};
-{{/unless}}
-{{/each}}
 
 {{#each sizes}}
 export const {{capitalize this}}: Story = {

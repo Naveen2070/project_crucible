@@ -140,6 +140,7 @@ const SIZE_LABEL: Record<RadioGroupSize, string> = {
  * Internal RadioGroup Components
  */
 export interface RadioGroupRootProps extends RadioGroupOptions {
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   children: React.ReactNode;
   size?: RadioGroupSize;
   className?: string;

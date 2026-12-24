@@ -1,0 +1,55 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import Pagination from './Pagination.vue';
+
+const meta: Meta<typeof Pagination> = {
+  title: 'Crucible/{{name}}',
+  component: Pagination,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    siblingCount: { control: { type: 'number', min: 0, max: 3 } },
+    boundaryCount: { control: { type: 'number', min: 0, max: 3 } },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Pagination>;
+
+const controlled = (args: Record<string, any>) => ({
+  components: { Pagination },
+  setup() {
+    const page = ref(Number(args.page ?? 1));
+    return { args, page };
+  },
+  template: `<Pagination v-bind="args" v-model:page="page" />`,
+});
+
+export const Default: Story = {
+  args: { page: 1, pageCount: 10, size: 'md' },
+  render: controlled,
+};
+
+export const MiddlePage: Story = {
+  args: { page: 5, pageCount: 20 },
+  render: controlled,
+};
+
+export const FewPages: Story = {
+  args: { page: 2, pageCount: 4 },
+  render: controlled,
+};
+
+export const Disabled: Story = {
+  args: { page: 3, pageCount: 10, disabled: true },
+  render: controlled,
+};
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { page: 4, pageCount: 12, size: '{{this}}' },
+  render: controlled,
+};
+
+{{/each}}

@@ -1,0 +1,64 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import ToggleGroup from './ToggleGroup.vue';
+
+const meta: Meta<typeof ToggleGroup> = {
+  title: 'Crucible/{{name}}',
+  component: ToggleGroup,
+  tags: ['autodocs'],
+  argTypes: {
+    variant: { control: 'select', options: {{> shared/variant-options}} },
+    size:    { control: 'select', options: {{> shared/size-options}} },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof ToggleGroup>;
+
+const options = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+  { value: 'justify', label: 'Justify', disabled: true },
+];
+
+const render = (initial: string | string[], type: 'single' | 'multiple') => (args: Record<string, any>) => ({
+  components: { ToggleGroup },
+  setup() {
+    const value = ref(initial);
+    return { args, value, options, type };
+  },
+  template: `<ToggleGroup v-bind="args" :type="type" :options="options" v-model="value" aria-label="Text options" />`,
+});
+
+export const Default: Story = {
+  args: { variant: 'default', size: 'md' },
+  render: render('center', 'single'),
+};
+
+export const MultipleSelection: Story = {
+  args: { variant: 'default', size: 'md' },
+  render: render(['left'], 'multiple'),
+};
+
+{{#each variants}}
+{{#unless (eq this "default")}}
+export const {{capitalize this}}: Story = {
+  args: { variant: '{{this}}' },
+  render: render('center', 'single'),
+};
+
+{{/unless}}
+{{/each}}
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { size: '{{this}}' },
+  render: render('center', 'single'),
+};
+
+{{/each}}
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: render('center', 'single'),
+};

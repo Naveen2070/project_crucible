@@ -1,0 +1,83 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { getPaginationRange } from './utils/pagination-range';
+
+export type PaginationSize = {{> shared/size-types}};
+
+interface Props {
+  /** Total number of pages */
+  pageCount: number;
+  siblingCount?: number;
+  boundaryCount?: number;
+  disabled?: boolean;
+  size?: PaginationSize;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  siblingCount: 1,
+  boundaryCount: 1,
+  disabled: false,
+  size: 'md',
+});
+
+/** Current page, 1-based */
+const page = defineModel<number>('page', { required: true });
+
+const emit = defineEmits<{ (e: 'change', page: number): void }>();
+
+const items = computed(() =>
+  getPaginationRange(page.value, props.pageCount, {
+    siblingCount: props.siblingCount,
+    boundaryCount: props.boundaryCount,
+  }),
+);
+
+const go = (next: number) => {
+  if (props.disabled || next < 1 || next > props.pageCount || next === page.value) return;
+  page.value = next;
+  emit('change', next);
+};
+
+const SIZE_CLASSES: Record<PaginationSize, string> = {
+  sm: '[--p-size:2rem] text-[0.8125rem]',
+  md: '[--p-size:2.25rem] text-sm',
+  lg: '[--p-size:2.5rem] text-base',
+};
+
+const BUTTON =
+  'inline-flex items-center justify-center min-w-[var(--p-size)] h-[var(--p-size)] px-2 rounded-[var(--radius-md)] border border-transparent bg-transparent text-[var(--color-text)] leading-none transition-colors hover:bg-[var(--color-secondary)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2 aria-[current=page]:bg-[var(--color-primary)] aria-[current=page]:text-white aria-[current=page]:hover:bg-[var(--color-primary)] aria-[current=page]:cursor-default';
+const ELLIPSIS =
+  'inline-flex items-center justify-center min-w-[var(--p-size)] text-[var(--color-text-muted)] select-none';
+</script>
+
+<template>
+  <nav v-if="items.length > 0" aria-label="Pagination" :class="SIZE_CLASSES[size]">
+    <ul class="flex flex-wrap items-center gap-1 m-0 p-0 list-none">
+      <li>
+        <button type="button" :class="BUTTON" :disabled="disabled || page <= 1" aria-label="Previous page" @click="go(page - 1)">
+          <span aria-hidden="true">&lsaquo;</span>
+        </button>
+      </li>
+      <template v-for="item in items" :key="item">
+        <li v-if="typeof item === 'number'">
+          <button
+            type="button"
+            :class="BUTTON"
+            :disabled="disabled"
+            :aria-label="`Page ${item}`"
+            :aria-current="item === page ? 'page' : undefined"
+            @click="go(item)"
+          >
+            \{{ item }}
+          </button>
+        </li>
+        <li v-else :class="ELLIPSIS" aria-hidden="true">&hellip;</li>
+      </template>
+      <li>
+        <button type="button" :class="BUTTON" :disabled="disabled || page >= pageCount" aria-label="Next page" @click="go(page + 1)">
+          <span aria-hidden="true">&rsaquo;</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+</template>

@@ -289,6 +289,7 @@ const joinClasses = (...parts: Array<string | false | null | undefined>) =>
  * Internal RadioGroup Components
  */
 export interface RadioGroupRootProps extends RadioGroupOptions {
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   children: React.ReactNode;
   size?: RadioGroupSize;
   className?: string;
@@ -853,6 +854,7 @@ const SIZE_LABEL: Record<RadioGroupSize, string> = {
  * Internal RadioGroup Components
  */
 export interface RadioGroupRootProps extends RadioGroupOptions {
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   children: React.ReactNode;
   size?: RadioGroupSize;
   className?: string;
@@ -1006,7 +1008,6 @@ import {
   onBeforeUnmount,
   ref,
   type InjectionKey,
-  type PropType,
 } from 'vue';
 import { RovingFocusManager } from './utils/roving-focus';
 
@@ -1129,8 +1130,6 @@ const setValue = (next: string) => {
 
 const registerItem = (val: string, disabled: boolean, el: HTMLButtonElement | null) =>
   roving.register(val, disabled, el);
-
-const focusItem = (val: string) => roving.focus(val);
 
 const enabledOrder = () => roving.enabled();
 

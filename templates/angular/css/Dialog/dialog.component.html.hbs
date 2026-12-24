@@ -8,8 +8,9 @@
       [class.Dialog--confirm]="variant === 'confirm'"
       role="dialog" 
       aria-modal="true"
+      tabindex="-1"
       [attr.aria-labelledby]="titleId"
-      [attr.aria-describedby]="descriptionId"
+      [attr.aria-describedby]="desc.textContent?.trim() ? descriptionId : null"
       (click)="$event.stopPropagation()"
     >
       <ng-content select="[dialog-content]"></ng-content>
@@ -17,9 +18,7 @@
         <h2 [id]="titleId" class="dialog-title">
           <ng-content select="[dialog-title]">\{{ title }}</ng-content>
         </h2>
-        <p [id]="descriptionId" class="dialog-description">
-          <ng-content select="[dialog-description]"></ng-content>
-        </p>
+        <p #desc [id]="descriptionId" class="dialog-description" [hidden]="!desc.textContent?.trim()">\{{ description }}<ng-content select="[dialog-description]"></ng-content></p>
         <button type="button" class="dialog-close" (click)="onClose()" aria-label="Close Dialog">
           <ng-content select="[dialog-close]">&times;</ng-content>
         </button>

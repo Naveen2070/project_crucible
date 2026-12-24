@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import React from 'react';
 import { Table } from './Table';
 
 const meta: Meta<typeof Table> = {
@@ -35,7 +34,7 @@ const generateData = (count: number) =>
     status: i % 4 === 0 ? 'Inactive' : 'Active',
   }));
 
-{{#if features.compoundComponents}}
+{{#if (and features.compoundComponents (eq styleSystem "css"))}}
 export const Default: Story = {
   args: {
     columns,

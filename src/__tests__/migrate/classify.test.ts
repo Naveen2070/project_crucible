@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { classifyFile } from '../../migrate/classify';
+import { hashContent } from '../../scaffold/writer';
 
 describe('classifyFile', () => {
   const meta = (base: string) => ({ contentHash: 'x', generatedAt: 'now', baseContent: base });
@@ -34,6 +35,16 @@ describe('classifyFile', () => {
     const r = classifyFile({ contentHash: 'x', generatedAt: 'now' }, 'v2', 'v1-edited');
     expect(r.state).toBe('user-edited');
     expect(r.base).toBeUndefined();
+  });
+
+  it.each([
+    ['LF', 'a\nb\n', 'a\nb\n'],
+    ['generated LF, checked out CRLF', 'a\nb\n', 'a\r\nb\r\n'],
+    ['generated CRLF, checked out LF', 'a\r\nb\r\n', 'a\nb\n'],
+  ])('legacy: a contentHash match proves the file untouched (%s)', (_n, generated, ours) => {
+    const legacy = { contentHash: hashContent(generated), generatedAt: 'now' };
+    expect(classifyFile(legacy, 'v2', ours)).toMatchObject({ state: 'upstream-updated', base: ours });
+    expect(classifyFile(legacy, 'v2', ours + 'edit').state).toBe('user-edited');
   });
 
   // Untracked files (no manifest entry at all) are not this function's job — classifyFile always

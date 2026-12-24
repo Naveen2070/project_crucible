@@ -1,0 +1,130 @@
+import { describe, it, expect } from 'vitest';
+import { buildComponentModel } from '../../components/model';
+import { resolveTokens } from '../../tokens/resolver';
+import { renderComponent } from '../../templates/engine';
+import { Framework, ThemePreset, StyleSystem, ComponentName } from '../../core/enums';
+
+const mockConfig = {
+  framework: Framework.React,
+  theme: ThemePreset.Minimal,
+  styleSystem: StyleSystem.CSS,
+  tokens: {
+    color: {
+      primary: '#6C63FF',
+      secondary: '#F3F2FF',
+      surface: '#FFFFFF',
+      background: '#F8F9FA',
+      border: '#E2E1F0',
+      text: '#1A1A2E',
+      textMuted: '#6B6B8A',
+      destructive: '#E24B4A',
+      success: '#1D9E75',
+    },
+    radius: { sm: '4px', md: '8px', lg: '12px' },
+    spacing: { unit: '4px' },
+    typography: { fontFamily: 'system-ui, sans-serif', scaleBase: '16px' },
+  },
+  features: { hover: true, focusRing: true, motionSafe: true },
+  a11y: {
+    focusRingColor: 'var(--color-primary)',
+    focusRingWidth: '2px',
+    focusRingOffset: '3px',
+    reduceMotion: true,
+  },
+} as any;
+
+const render = async (name: string, framework: Framework, styleSystem: StyleSystem) => {
+  const config = { ...mockConfig, framework, styleSystem };
+  const tokens = resolveTokens(config);
+  const model = buildComponentModel(name, tokens, config, true);
+  return renderComponent(model);
+};
+
+const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
+const WEB = [Framework.React, Framework.Vue, Framework.Angular];
+
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider])(
+  '%s templates',
+  (name) => {
+    it('renders every framework × style without leftover handlebars or empty files', async () => {
+      for (const fw of WEB) {
+        for (const style of STYLES) {
+          const files = await render(name, fw, style);
+          expect(Object.keys(files).length, `${fw}/${style}`).toBeGreaterThan(0);
+          for (const [file, content] of Object.entries(files)) {
+            expect(content.trim().length, `${fw}/${style}/${file}`).toBeGreaterThan(0);
+            expect(content, `${fw}/${style}/${file}`).not.toMatch(/\{\{[#>/]/);
+          }
+        }
+      }
+    });
+
+    it('tailwind output ships no stylesheet; css and scss do', async () => {
+      const tw = await render(name, Framework.React, StyleSystem.Tailwind);
+      expect(Object.keys(tw).some((f) => f.includes('.module.'))).toBe(false);
+      const css = await render(name, Framework.React, StyleSystem.CSS);
+      expect(Object.keys(css).some((f) => f.endsWith('.module.css'))).toBe(true);
+      const scss = await render(name, Framework.React, StyleSystem.SCSS);
+      expect(Object.keys(scss).some((f) => f.endsWith('.module.scss'))).toBe(true);
+    });
+  },
+);
+
+describe('ToggleGroup specifics', () => {
+  it('uses aria-pressed and the shared helpers in every framework', async () => {
+    const react = await render(ComponentName.ToggleGroup, Framework.React, StyleSystem.CSS);
+    expect(react['ToggleGroup.tsx']).toContain('aria-pressed');
+    expect(react['ToggleGroup.tsx']).toContain("from './utils/toggle-group'");
+    const vue = await render(ComponentName.ToggleGroup, Framework.Vue, StyleSystem.CSS);
+    expect(vue['ToggleGroup.vue']).toContain(':aria-pressed');
+    const ng = await render(ComponentName.ToggleGroup, Framework.Angular, StyleSystem.CSS);
+    expect(ng['togglegroup.component.html']).toContain('[attr.aria-pressed]');
+  });
+});
+
+describe('Sheet specifics', () => {
+  it('is a modal dialog built on the shared modal primitive in every framework', async () => {
+    for (const fw of WEB) {
+      const files = await render(ComponentName.Sheet, fw, StyleSystem.CSS);
+      const joined = Object.values(files).join('\n');
+      expect(joined, fw).toContain('aria-modal="true"');
+      expect(joined, fw).toContain("from './utils/modal'");
+      expect(joined, fw).toContain('activateModal(');
+    }
+  });
+
+  it('React portals into the shared root; Vue teleports to body', async () => {
+    const react = await render(ComponentName.Sheet, Framework.React, StyleSystem.CSS);
+    expect(react['Sheet.tsx']).toContain('createPortal');
+    expect(react['Sheet.tsx']).toContain('getPortalRoot()');
+    const vue = await render(ComponentName.Sheet, Framework.Vue, StyleSystem.CSS);
+    expect(vue['Sheet.vue']).toContain('<Teleport to="body">');
+  });
+
+  it('css carries all four sides and a reduced-motion guard', async () => {
+    const css = await render(ComponentName.Sheet, Framework.React, StyleSystem.CSS);
+    for (const side of ['left', 'right', 'top', 'bottom']) {
+      expect(css['Sheet.module.css']).toContain(`.sheet--${side}`);
+    }
+    expect(css['Sheet.module.css']).toContain('prefers-reduced-motion');
+  });
+});
+
+describe('Slider specifics', () => {
+  it('is a native range input with the fill variable wired in every framework', async () => {
+    for (const fw of WEB) {
+      const files = await render(ComponentName.Slider, fw, StyleSystem.CSS);
+      const joined = Object.values(files).join('\n');
+      expect(joined, fw).toContain('type="range"');
+      expect(joined, fw).toContain('--slider-fill');
+      expect(joined, fw).toContain("from './utils/slider'");
+    }
+  });
+
+  it('css ships both WebKit and Firefox thumb/track styling', async () => {
+    const css = await render(ComponentName.Slider, Framework.React, StyleSystem.CSS);
+    expect(css['Slider.module.css']).toContain('::-webkit-slider-thumb');
+    expect(css['Slider.module.css']).toContain('::-moz-range-thumb');
+    expect(css['Slider.module.css']).toContain('::-moz-range-progress');
+  });
+});

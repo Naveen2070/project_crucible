@@ -1,0 +1,45 @@
+{
+  "id": "Slider",
+  "name": "Slider",
+  "description": "Single-value range slider on a native range input",
+  "platforms": [
+    "web"
+  ],
+  "frameworks": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "styleSystems": [
+    "css",
+    "tailwind",
+    "scss"
+  ],
+  "variants": [],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "states": [
+    "disabled"
+  ],
+  "props": [
+    "value",
+    "min",
+    "max",
+    "step",
+    "disabled",
+    "showValue"
+  ],
+  "prefix": "slider",
+  "utils": [
+    "slider"
+  ],
+  "a11y": {
+    "role": "slider",
+    "keyboardNav": true
+  },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

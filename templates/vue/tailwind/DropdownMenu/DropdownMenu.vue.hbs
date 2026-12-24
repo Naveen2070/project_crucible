@@ -348,11 +348,13 @@ const api: DropdownMenuApi = {
 
 provide(DropdownMenuContextKey, api);
 
+{{#unless features.compoundComponents}}
 const handleMonolithicSelect = (item: DropdownMenuItemModel) => {
   if (item.disabled) return;
   emit('select', item.value);
   onItemSelect(item.onSelect);
 };
+{{/unless}}
 </script>
 
 <template>

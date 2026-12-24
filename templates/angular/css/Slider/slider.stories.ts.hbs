@@ -1,0 +1,45 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { SliderComponent } from './slider.component';
+
+const meta: Meta<SliderComponent> = {
+  title: 'Crucible/Slider',
+  component: SliderComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { value: 0, min: 0, max: 100, step: 1, size: 'md', showValue: false, disabled: false },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    min: { control: 'number' },
+    max: { control: 'number' },
+    step: { control: 'number' },
+    showValue: { control: 'boolean' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<SliderComponent>;
+
+const template = `<div style="width: 320px"><app-slider [(value)]="value" [min]="min" [max]="max" [step]="step" [size]="size" [showValue]="showValue" [disabled]="disabled" label="Volume"></app-slider></div>`;
+export const Default: Story = {
+  args: { value: 40, size: 'md', showValue: true },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Stepped: Story = {
+  args: { value: 40, step: 10, showValue: true },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { value: 40, disabled: true, showValue: true },
+  render: (args) => ({ props: args, template }),
+};
+
+{{#each sizes}}
+export const Size{{capitalize this}}: Story = {
+  args: { value: 40, size: '{{this}}' },
+  render: (args) => ({ props: args, template }),
+};
+
+{{/each}}

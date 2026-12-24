@@ -5,6 +5,7 @@
   },
 {{> react/stories-footer}}
 
+{{#if features.compoundComponents}}
 export const Default: Story = {
   args: { size: 'md', variant: 'default' },
   render: (args) => (
@@ -49,3 +50,19 @@ export const Minimal: Story = {
     </DropdownMenu>
   ),
 };
+{{else}}
+const items = [
+  { value: 'edit', label: 'Edit' },
+  { value: 'duplicate', label: 'Duplicate' },
+  { value: 'archive', label: 'Archive', disabled: true },
+  { value: 'delete', label: 'Delete', separatorBefore: true },
+];
+
+export const Default: Story = {
+  args: { size: 'md', variant: 'default', triggerLabel: 'Actions ▾', items },
+};
+
+export const Minimal: Story = {
+  args: { size: 'md', variant: 'minimal', triggerLabel: 'Menu ▾', items },
+};
+{{/if}}

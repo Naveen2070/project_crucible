@@ -10,6 +10,11 @@ import '../registry/frameworks'; // Ensure built-in frameworks are registered
 export interface RegistryOptions {
   /** When true, incompatible plugins and collisions error instead of warning. */
   strict?: boolean;
+  /**
+   * Extra plugin locations (`--registry <path>` / `plugins.registries` in the config). Each is either
+   * a single plugin folder (has `plugin.json`) or a folder of plugin folders. Local paths only.
+   */
+  registries?: string[];
 }
 
 export async function initRegistry(cwd: string, opts: RegistryOptions = {}) {
@@ -49,38 +54,44 @@ export async function loadPlugins(cwd: string, opts: RegistryOptions = {}): Prom
     }
   }
 
-  // 2. Local project plugins: .crucible/plugins/*
-  const localPluginsDir = path.join(cwd, '.crucible/plugins');
-  if (await pathExists(localPluginsDir)) {
-    const entries = await readdir(localPluginsDir, { withFileTypes: true });
-    for (const entry of entries) {
-      if (entry.isDirectory()) {
-        const pluginRoot = path.join(localPluginsDir, entry.name);
-        const manifestPath = path.join(pluginRoot, 'plugin.json');
-        
-        if (await pathExists(manifestPath)) {
-          try {
-            const manifest = await readJson(manifestPath);
-            
-            if (!isCompatible(manifest.engineVersion, engineVersion)) {
-              const detail = `plugin "${manifest.id}": incompatible engine version (needs ${manifest.engineVersion}, engine is ${engineVersion})`;
-              if (opts.strict) throw new Error(detail);
-              console.warn(ansis.yellow(`⚠ Skipping ${detail}`));
-              continue;
-            }
+  // 2. Local project plugins: .crucible/plugins/*, then any --registry / plugins.registries paths
+  const sources = [path.join(cwd, '.crucible/plugins'), ...(opts.registries ?? []).map((r) => path.resolve(cwd, r))];
+  for (const source of sources) {
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(source) || !(await pathExists(source))) {
+      if (source !== sources[0]) {
+        const detail = `registry "${source}" not found (only local folders are supported)`;
+        if (opts.strict) throw new Error(detail);
+        console.warn(ansis.yellow(`⚠ Skipping ${detail}`));
+      }
+      continue;
+    }
+    // A registry may point straight at one plugin, or at a folder of plugins.
+    const roots = (await pathExists(path.join(source, 'plugin.json')))
+      ? [source]
+      : (await readdir(source, { withFileTypes: true }))
+          .filter((e) => e.isDirectory())
+          .map((e) => path.join(source, e.name));
 
-            const components = await loadPluginComponents(pluginRoot, manifest.components);
-            const frameworks = manifest.frameworks ? await loadPluginFrameworks(pluginRoot, manifest.frameworks) : undefined;
-            plugins.push({
-              manifest,
-              components,
-              frameworks,
-              root: pluginRoot,
-            });
-          } catch (err) {
-            console.error(`Failed to load plugin from ${pluginRoot}:`, err);
-          }
+    for (const pluginRoot of roots) {
+      const manifestPath = path.join(pluginRoot, 'plugin.json');
+      if (!(await pathExists(manifestPath))) continue;
+      try {
+        const manifest = await readJson(manifestPath);
+
+        if (!isCompatible(manifest.engineVersion, engineVersion)) {
+          const detail = `plugin "${manifest.id}": incompatible engine version (needs ${manifest.engineVersion}, engine is ${engineVersion})`;
+          if (opts.strict) throw new Error(detail);
+          console.warn(ansis.yellow(`⚠ Skipping ${detail}`));
+          continue;
         }
+
+        const components = await loadPluginComponents(pluginRoot, manifest.components);
+        const frameworks = manifest.frameworks
+          ? await loadPluginFrameworks(pluginRoot, manifest.frameworks)
+          : undefined;
+        plugins.push({ manifest, components, frameworks, root: pluginRoot });
+      } catch (err) {
+        console.error(`Failed to load plugin from ${pluginRoot}:`, err);
       }
     }
   }

@@ -1,5 +1,16 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnDestroy,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
 
 let uid = 0;
 
@@ -10,7 +21,10 @@ let uid = 0;
   templateUrl: './dialog.component.html',
   styleUrls: ['./dialog.component.css'],
 })
-export class DialogComponent {
+export class DialogComponent implements OnChanges, OnDestroy {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
   @Input() isOpen = false;
   @Input() title = '';
   @Input() description = '';
@@ -30,5 +44,27 @@ export class DialogComponent {
     if ((event.target as HTMLElement).classList.contains('dialog-overlay')) {
       this.onClose();
     }
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (!changes['isOpen']) return;
+    this.release();
+    if (this.isOpen) {
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const dialog = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog && this.isOpen) this.deactivate = activateModal(dialog, { onClose: () => this.onClose() });
+      });
+    }
+  }
+
+  ngOnDestroy() {
+    this.release();
+  }
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
   }
 }

@@ -11,7 +11,7 @@ interface Option {
 
 interface Props {
   options?:     Option[];
-  value?:       any;
+  modelValue?:  any;
   label?:       string;
   placeholder?: string;
   variant?:     SelectVariant;
@@ -22,7 +22,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   options: () => [],
-  value: null,
+  modelValue: null,
   label: '',
   placeholder: 'Select an option',
   variant: 'default',
@@ -31,7 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
   disabled: false,
 });
 
-const emit = defineEmits(['update:value']);
+const emit = defineEmits(['update:modelValue']);
 
 const isOpen = ref(false);
 const activeIndex = ref(-1);
@@ -44,19 +44,19 @@ const toggle = () => {
   if (!props.disabled) {
     isOpen.value = !isOpen.value;
     if (isOpen.value) {
-      activeIndex.value = props.options.findIndex(o => (o.value || o) === (props.value?.value || props.value));
+      activeIndex.value = props.options.findIndex(o => (o.value || o) === (props.modelValue?.value || props.modelValue));
       if (activeIndex.value === -1) activeIndex.value = 0;
     }
   }
 };
 
 const selectOption = (option: any) => {
-  emit('update:value', option.value !== undefined ? option.value : option);
+  emit('update:modelValue', option.value !== undefined ? option.value : option);
   isOpen.value = false;
 };
 
 const isSelected = (option: any) => {
-  const val = props.value?.value || props.value;
+  const val = props.modelValue?.value || props.modelValue;
   const optVal = option?.value || option;
   return val === optVal;
 };

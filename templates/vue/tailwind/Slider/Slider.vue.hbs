@@ -1,0 +1,76 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { snap, toPercent } from './utils/slider';
+
+export type SliderSize = {{> shared/size-types}};
+
+interface Props {
+  /** Current value (use with v-model) */
+  min?: number;
+  max?: number;
+  step?: number;
+  size?: SliderSize;
+  /** Show the current value next to the track */
+  showValue?: boolean;
+  disabled?: boolean;
+  /** Accessible name for the range input (or point `labelledby` at a visible label) */
+  label?: string;
+  labelledby?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  min: 0,
+  max: 100,
+  step: 1,
+  size: 'md',
+  showValue: false,
+  disabled: false,
+  label: undefined,
+  labelledby: undefined,
+});
+
+const model = defineModel<number>({ required: true });
+
+const fill = computed(() => `${toPercent(model.value, props.min, props.max)}%`);
+
+const onInput = (event: Event) =>
+  (model.value = snap(Number((event.target as HTMLInputElement).value), props.min, props.max, props.step));
+
+const SIZE_CLASSES: Record<SliderSize, string> = {
+  sm: '[--t:0.25rem] [--s:1rem]',
+  md: '[--t:0.375rem] [--s:1.25rem]',
+  lg: '[--t:0.5rem] [--s:1.5rem]',
+};
+
+const INPUT =
+  'flex-1 min-w-0 h-[var(--s)] m-0 bg-transparent cursor-pointer appearance-none focus:outline-none disabled:opacity-45 disabled:cursor-not-allowed ' +
+  '[&::-webkit-slider-runnable-track]:h-[var(--t)] [&::-webkit-slider-runnable-track]:rounded-full ' +
+  '[&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--color-primary)_var(--slider-fill),var(--color-secondary)_var(--slider-fill))] ' +
+  '[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:box-border [&::-webkit-slider-thumb]:w-[var(--s)] [&::-webkit-slider-thumb]:h-[var(--s)] ' +
+  '[&::-webkit-slider-thumb]:-mt-[calc((var(--s)-var(--t))/2)] [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 ' +
+  '[&::-webkit-slider-thumb]:border-[var(--color-primary)] [&::-webkit-slider-thumb]:bg-[var(--color-surface)] ' +
+  '[&::-moz-range-track]:h-[var(--t)] [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-[var(--color-secondary)] ' +
+  '[&::-moz-range-progress]:h-[var(--t)] [&::-moz-range-progress]:rounded-full [&::-moz-range-progress]:bg-[var(--color-primary)] ' +
+  '[&::-moz-range-thumb]:box-border [&::-moz-range-thumb]:w-[var(--s)] [&::-moz-range-thumb]:h-[var(--s)] [&::-moz-range-thumb]:rounded-full ' +
+  '[&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-[var(--color-primary)] [&::-moz-range-thumb]:bg-[var(--color-surface)] ' +
+  'focus-visible:[&::-webkit-slider-thumb]:ring-2 focus-visible:[&::-webkit-slider-thumb]:ring-[var(--color-primary)] focus-visible:[&::-webkit-slider-thumb]:ring-offset-2';
+</script>
+
+<template>
+  <div :class="['flex items-center gap-3 w-full', SIZE_CLASSES[size]]">
+    <input
+      type="range"
+      :class="INPUT"
+      :min="min"
+      :max="max"
+      :step="step"
+      :value="model"
+      :disabled="disabled"
+      :aria-label="label"
+      :aria-labelledby="labelledby"
+      :style="{ '--slider-fill': fill }"
+      @input="onInput"
+    />
+    <output v-if="showValue" class="min-w-[3ch] text-right text-sm tabular-nums text-[var(--color-text)]" aria-hidden="true">\{{ model }}</output>
+  </div>
+</template>

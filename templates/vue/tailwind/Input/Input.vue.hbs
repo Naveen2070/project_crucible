@@ -6,6 +6,7 @@ export type InputSize    = {{#each sizes}}'{{this}}'{{#unless @last}} | {{/unles
 
 interface Props {
   id?:          string;
+  modelValue?:  string;
   label?:       string;
   placeholder?: string;
   variant?:     InputVariant;
@@ -19,6 +20,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   id: '',
+  modelValue: '',
   label: '',
   placeholder: '',
   variant: 'default',
@@ -29,6 +31,9 @@ const props = withDefaults(defineProps<Props>(), {
   required: false,
   type: 'text',
 });
+
+const emit = defineEmits(['update:modelValue']);
+const onInput = (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value);
 
 const showPassword = ref(false);
 const generatedId = {{#if vueUseId}}`input-${useId()}`{{else}}`input-${getCurrentInstance()?.uid ?? 0}`{{/if}};
@@ -89,6 +94,8 @@ const inputClasses = computed(() => [
         <input
           :id="inputId"
           :type="currentType"
+          :value="modelValue"
+          @input="onInput"
           :class="inputClasses"
           :placeholder="placeholder"
           :disabled="disabled"

@@ -12,6 +12,7 @@ import { pluginRegistry } from '../plugins/registry';
 import { IS_DEV_MODE } from '../config/dev-mode';
 
 Handlebars.registerHelper('eq', (a: any, b: any) => a === b);
+Handlebars.registerHelper('and', (a: any, b: any) => a && b);
 Handlebars.registerHelper('includes', (arr: any[], val: any) => arr?.includes(val));
 Handlebars.registerHelper('capitalize', (str: string) =>
   str ? str[0].toUpperCase() + str.slice(1) : str,
@@ -369,13 +370,27 @@ const GLOBAL_TOKENS_TEMPLATES: Record<string, { tpl: string; filename: string }>
   },
 };
 
-export async function renderGlobalTokens(model: ComponentModel): Promise<GlobalTokensOutput> {
+/** Tailwind v4 `@theme` flavour of the tokens, written next to the components (see `tailwindTheme`). */
+export const TAILWIND_THEME_OUTPUT = {
+  tpl: 'global-tokens.tailwind-theme.css.hbs',
+  filename: 'theme.css',
+};
+
+export async function renderTailwindTheme(model: ComponentModel): Promise<GlobalTokensOutput> {
+  return renderGlobalTokens(model, TAILWIND_THEME_OUTPUT);
+}
+
+export async function renderGlobalTokens(
+  model: ComponentModel,
+  override?: { tpl: string; filename: string },
+): Promise<GlobalTokensOutput> {
   assertModelInputs(model);
 
-  const { tpl, filename } = GLOBAL_TOKENS_TEMPLATES[`${model.framework}:${model.styleSystem}`] ?? {
-    tpl: 'global-tokens.css.hbs',
-    filename: 'tokens.css',
-  };
+  const { tpl, filename } = override ??
+    GLOBAL_TOKENS_TEMPLATES[`${model.framework}:${model.styleSystem}`] ?? {
+      tpl: 'global-tokens.css.hbs',
+      filename: 'tokens.css',
+    };
 
   const templatesRoot = pluginRegistry.getComponentTemplatesDir(model.name) || getCoreTemplatesRoot();
   await registerPartials(model.framework, templatesRoot);

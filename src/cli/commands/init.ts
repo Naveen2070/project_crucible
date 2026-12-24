@@ -78,7 +78,14 @@ const DEFAULT_CONFIG = `{
 `;
 
 export async function runInit(
-  opts: { yes?: boolean; quiet?: boolean; cwd?: string; skipComponentPrompt?: boolean } = {},
+  opts: {
+    yes?: boolean;
+    quiet?: boolean;
+    cwd?: string;
+    skipComponentPrompt?: boolean;
+    dark?: string;
+    colorFormat?: string;
+  } = {},
 ) {
   const cwd = opts.cwd || process.cwd();
   const configPath = path.join(cwd, 'crucible.config.json');
@@ -101,6 +108,15 @@ export async function runInit(
   let outputDir = 'src/components';
   let compoundComponents = true;
   let generateStories = false;
+  let dark = opts.dark ?? 'off';
+  let colorFormat = opts.colorFormat ?? 'hex';
+
+  if (!['off', 'auto', 'manual'].includes(dark)) {
+    throw new Error(`Invalid --dark "${dark}". Use one of: off, auto, manual`);
+  }
+  if (!['hex', 'oklch'].includes(colorFormat)) {
+    throw new Error(`Invalid --color-format "${colorFormat}". Use one of: hex, oklch`);
+  }
 
   if (!opts.yes) {
     framework = await select({
@@ -131,6 +147,27 @@ export async function runInit(
       default: false,
     });
 
+    if (opts.dark === undefined) {
+      dark = await select({
+        message: 'Dark mode?',
+        choices: [
+          { name: 'Off', value: 'off' },
+          { name: 'Auto (follows the OS setting)', value: 'auto' },
+          { name: 'Manual (.dark class)', value: 'manual' },
+        ],
+      });
+    }
+
+    if (opts.colorFormat === undefined && framework !== Framework.ReactNative) {
+      colorFormat = await select({
+        message: 'Colour format for generated tokens?',
+        choices: [
+          { name: 'Hex', value: 'hex' },
+          { name: 'OKLCH (perceptually uniform)', value: 'oklch' },
+        ],
+      });
+    }
+
     outputDir = await input({
       message: 'Where should components be generated?',
       default: 'src/components',
@@ -152,7 +189,19 @@ export async function runInit(
     .replace('"styleSystem": "css"', `"styleSystem": "${styleSystem}"`)
     .replace('"outputDir": "src/components"', `"outputDir": "${outputDir}"`)
     .replace('"compoundComponents": true', `"compoundComponents": ${compoundComponents}`)
-    .replace('"stories": false', `"stories": ${generateStories}`);
+    .replace('"stories": false', `"stories": ${generateStories}`)
+    .replace(
+      '"darkMode": false,',
+      dark === 'off'
+        ? '"darkMode": false,'
+        : dark === 'auto'
+          ? '"darkMode": true,'
+          : '"darkMode": { "strategy": "manual" },',
+    )
+    .replace(
+      '"theme": "minimal",',
+      colorFormat === 'oklch' ? '"theme": "minimal",\n  "colorFormat": "oklch",' : '"theme": "minimal",',
+    );
 
   await writeFile(configPath, configContent, 'utf-8');
   if (!opts.quiet) console.log(ansis.green('✔ Created crucible.config.json with minimal setup.'));

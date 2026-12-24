@@ -4,7 +4,7 @@
 >
 > **shadcn for multi-framework teams + automation**
 
-**Current Version:** 1.2.2 | **Last Updated:** 29-08-2026
+**Current Version:** 1.3.0 | **Last Updated:** 24-12-2026
 
 ---
 
@@ -148,10 +148,10 @@ pattern:
 
 | Component                                                                | Description                        | Target  |
 | ------------------------------------------------------------------------ | ---------------------------------- | ------- |
-| Tag                                                                      | Removable/closable tag chip        | v1.3    |
-| Pagination                                                               | Standalone page navigation control | v1.3    |
-| Combobox                                                                 | Autocomplete / filterable Select   | v1.3    |
-| Slider                                                                   | Range input with keyboard support  | v1.3    |
+| Tag                                                                      | Removable/closable tag chip        | 1.3.x   |
+| Pagination                                                               | Standalone page navigation control | ✅ v1.3 |
+| Combobox                                                                 | Autocomplete / filterable Select   | 1.3.x   |
+| Slider                                                                   | Range input with keyboard support  | ✅ v1.3 |
 | Tabs Vertical presets · Toast promise helpers · more compound primitives | Incremental                        | rolling |
 
 > Have a component you need? Local **plugins** (see v1.1 below) let you add your own today without
@@ -276,7 +276,7 @@ runtime; **no engine code changes are needed to add a component** — just a man
 
 ---
 
-## v1.3 — Migration Engine 🚧 In Progress
+## v1.3 — Migration Engine ✅ Shipped (December 2026)
 
 ### The Problem
 
@@ -300,6 +300,33 @@ graph LR
 | `crucible upgrade` | Apply template improvements with merge |
 | `crucible diff`    | Show what would change                 |
 | `crucible audit`   | Scan for out-of-sync files             |
+| `crucible restore` | Put back files saved before an upgrade |
+| `crucible theme`   | Switch preset / dark mode / oklch      |
+
+### Shipped on the way to 1.3
+
+- `upgrade --interactive`, `upgrade --from <version>` (codemods), `restore`, `add --upgrade-safe`
+- Shared headless primitives (`focus-trap`, `dismiss`, `scroll-lock`, `portal`, `modal`) behind the
+  dialog and sheet in every framework
+- `Pagination`, `ToggleGroup`, `Sheet`, `Slider` (React, Vue, Angular)
+- Angular signal APIs and Vue `defineModel` in the new/form components
+- OKLCH colour tokens, `crucible theme`, Tailwind v4 `@theme` output, `--registry` plugin folders
+- Size budget (`npm run check:size`) and a template a11y lint for all frameworks
+
+### Next batch (1.3.x)
+
+Not started: `Combobox`, `DatePicker`, `Calendar`, `Command`, `ContextMenu`, `HoverCard`, `Stepper`.
+`Combobox`, `Command` and `ContextMenu` need roving focus and typeahead in the shared primitives
+first; `DatePicker` builds on `Calendar`.
+
+### Also open
+
+- Angular: `@angular/cdk` overlay and a11y primitives instead of our own (a new dependency, so a
+  decision rather than a task).
+- Real axe runs for Vue and Angular, and Chromatic visual regression (needs a project token).
+- Playground toolchain: Storybook 11 everywhere. TypeScript 7 is used by the engine and the
+  React Native playground; the React and Vue playgrounds stay on 6.0 until `typescript-eslint` and
+  `vue-tsc` support 7, and Angular until `@angular/compiler-cli` does (it requires `>=6.0 <6.1`).
 
 ---
 
@@ -367,7 +394,7 @@ Additional components beyond the current roadmap timeline. Priority re-evaluated
 | 1.2.0   | CLI lifecycle, interactive console & DX                      | ✅ 23-07-2026  |
 | 1.2.1   | Template engine performance fix and dependency updates       | ✅ 30-07-2026  |
 | 1.2.2   | React Native kit completion (18 components) + Expo playground | ✅ 29-08-2026  |
-| 1.3.0   | Migration engine                                             | Q4 2026       |
+| 1.3.0   | Migration engine                                             | ✅ 24-12-2026 |
 | 1.4.0   | Studio                                                       | Q2 2027       |
 | 1.5.0   | Ecosystem & examples                                         | Q3 2027       |
 | 2.0.0   | Go binary                                                    | 2028          |

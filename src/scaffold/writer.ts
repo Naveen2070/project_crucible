@@ -5,6 +5,7 @@ import ansis from 'ansis';
 import * as prettier from 'prettier';
 import { pathExists } from '../utils/fs';
 import { getEngineVersion } from '../components/model';
+import { toLF } from '../migrate/merge';
 
 export const HASH_FILE = '.crucible/manifest.json';
 export const LEGACY_HASH_FILE = '.crucible-hashes.json';
@@ -29,10 +30,18 @@ export interface Manifest {
   configHash: string;
   generatedAt: string;
   files: Record<string, FileHashMeta>;
+  /** Global token files as last generated (path relative to the project → content). */
+  tokens?: Record<string, string>;
 }
 
 export function hashContent(content: string): string {
   return crypto.createHash('sha256').update(content).digest('hex').slice(0, 12);
+}
+
+/** Whether `content` is what was hashed at generation time, ignoring LF/CRLF (git autocrlf). */
+export function matchesHash(content: string, contentHash: string): boolean {
+  const lf = toLF(content);
+  return [content, lf, lf.replace(/\n/g, '\r\n')].some((c) => hashContent(c) === contentHash);
 }
 
 /**
@@ -75,7 +84,7 @@ export async function loadHashes(cwd: string): Promise<Manifest> {
       }
 
       return {
-        engineVersion: getEngineVersion(),
+        engineVersion: '', // not recorded in this format
         configHash: '',
         generatedAt: now,
         files,
@@ -118,6 +127,13 @@ export async function writeFiles(
     cwd?: string;
     hashes?: Manifest;
     source?: { root: string };
+    /**
+     * Pristine upstream render to record as the manifest BASE, for content that must be written
+     * verbatim: shared helpers, and `upgrade` output (possibly a 3-way merge result, which must
+     * not become the base or user edits would silently fold into BASE). `contentHash` tracks the
+     * base, so a merged file reads as user-edited rather than clean.
+     */
+    baseContent?: Record<string, string>;
   } = {},
 ): Promise<WriteResult> {
   const cwd = opts.cwd || process.cwd();
@@ -173,28 +189,36 @@ export async function writeFiles(
       }
 
       // Format content with Prettier if possible
+      const baseOverride = opts.baseContent?.[filename];
       let formattedContent = content;
-      try {
-        formattedContent = await prettier.format(content, {
-          ...prettierConfig,
-          filepath: outPath,
-        });
-      } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        if (!opts.quiet)
-          console.warn(
-            ansis.yellow(`⚠  Could not format ${hashKey} with Prettier: ${errorMessage}`),
-          );
+      if (baseOverride === undefined) {
+        try {
+          formattedContent = await prettier.format(content, {
+            ...prettierConfig,
+            filepath: outPath,
+          });
+        } catch (err) {
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          if (!opts.quiet)
+            console.warn(
+              ansis.yellow(`⚠  Could not format ${hashKey} with Prettier: ${errorMessage}`),
+            );
+        }
       }
 
-      const newHash = hashContent(formattedContent);
+      // Hash tracks the BASE (what upstream generated), so a merged file reads as user-edited.
+      const newHash = hashContent(baseOverride ?? formattedContent);
 
       if ((await pathExists(outPath)) && !opts.force) {
         const currentContent = await readFile(outPath, 'utf-8');
-        const currentHash = hashContent(currentContent);
         const storedFileMeta = manifest.files[hashKey];
+        // Projects from <= 1.2.2 have helpers on disk but not in the manifest: with no hash to
+        // prove one untouched, a helper that differs from the template counts as edited.
+        const edited = storedFileMeta
+          ? !matchesHash(currentContent, storedFileMeta.contentHash)
+          : baseOverride !== undefined && toLF(currentContent) !== toLF(baseOverride);
 
-        if (storedFileMeta && currentHash !== storedFileMeta.contentHash) {
+        if (edited) {
           if (!opts.quiet) {
             console.log(
               ansis.yellow(`⚠  User edits detected in ${hashKey}. Your changes are preserved.`),
@@ -214,11 +238,12 @@ export async function writeFiles(
         return;
       }
 
+      await mkdir(path.dirname(outPath), { recursive: true });
       await writeFile(outPath, formattedContent, 'utf-8');
       manifest.files[hashKey] = {
         contentHash: newHash,
         generatedAt: now,
-        baseContent: formattedContent,
+        baseContent: baseOverride ?? formattedContent,
         source: opts.source
           ? { root: opts.source.root, templatePath: hashKey }
           : manifest.files[hashKey]?.source,

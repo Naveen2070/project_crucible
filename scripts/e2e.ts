@@ -69,6 +69,10 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'RadioGroup', sig: 'role="radiogroup"' },
   { name: 'Accordion', sig: 'aria-expanded' },
   { name: 'DropdownMenu', sig: "role: 'menu'" },
+  { name: 'Pagination', sig: 'aria-label="Pagination"' },
+  { name: 'ToggleGroup', sig: 'aria-pressed' },
+  { name: 'Sheet', sig: 'aria-modal' },
+  { name: 'Slider', sig: 'type="range"' },
 ];
 
 function runCLI(args: string): string {

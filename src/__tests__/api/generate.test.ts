@@ -93,3 +93,31 @@ describe('generate() core', () => {
     expect(existsSync(outDir)).toBe(false);
   });
 });
+
+describe('generate() tailwind @theme', () => {
+  const tw = { ...baseConfig, styleSystem: StyleSystem.Tailwind };
+
+  it('returns a theme.css only when tailwindTheme is enabled', async () => {
+    const off = await req({ config: tw, components: ['Button'] });
+    expect(off.tailwindTheme).toBeUndefined();
+    const on = await req({ config: { ...tw, tailwindTheme: true }, components: ['Button'] });
+    expect(on.tailwindTheme?.filename).toBe('theme.css');
+    expect(on.tailwindTheme?.content).toContain('@theme static');
+    // the regular tokens.css is still produced
+    expect(on.tokens.filename).toBe('tokens.css');
+  });
+
+  it('ignores the flag for plain CSS projects', async () => {
+    const r = await req({ config: { ...baseConfig, tailwindTheme: true }, components: ['Button'] });
+    expect(r.tailwindTheme).toBeUndefined();
+  });
+});
+
+describe('generate() framework override', () => {
+  it('renders the requested framework even when the config names another', async () => {
+    const result = await req({ components: ['Button'], framework: Framework.Angular });
+    const names = Object.keys(result.components[0].files);
+    expect(names).toContain('button.component.ts');
+    expect(names).not.toContain('Button.tsx');
+  });
+});

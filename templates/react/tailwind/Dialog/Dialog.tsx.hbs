@@ -1,5 +1,18 @@
-import React, { useEffect, useId, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+import React, { useEffect, useId, useRef{{#if features.compoundComponents}}, createContext, useContext{{/if}} } from 'react';
+import { activateModal } from './utils/modal';
+
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
 
 const variantClasses: Record<string, string> = {
 {{#each variants}}  {{this}}: '{{lookup ../tailwindVariants this}}',
@@ -48,29 +61,6 @@ const DialogRoot: React.FC<DialogProps> = ({
 }) => {
   const titleId = useId();
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
@@ -93,10 +83,13 @@ const DialogOverlay: React.FC<{ children: React.ReactNode; className?: string }>
 };
 
 const DialogContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
-  const { titleId, variant, size } = useDialogContext();
+  const { titleId, variant, size, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
-    <FocusTrap>
       <div
+        ref={ref}
+        tabIndex={-1}
         className={[
           'w-full bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden',
           variantClasses[variant],
@@ -110,7 +103,6 @@ const DialogContent: React.FC<{ children: React.ReactNode; className?: string }>
       >
         {children}
       </div>
-    </FocusTrap>
   );
 };
 
@@ -191,39 +183,19 @@ export const Dialog: React.FC<DialogProps> = ({
   footer,
 }) => {
   const titleId = useId();
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useModal(dialogRef, isOpen, onClose);
 
   if (!isOpen) return null;
 
   return (
-    <FocusTrap>
       <div 
         className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--dialog-overlay-bg)] backdrop-blur-sm"
         onClick={onClose}
       >
         <div
+          ref={dialogRef}
+          tabIndex={-1}
           className={[
             'w-full bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden',
             variantClasses[variant],
@@ -254,7 +226,6 @@ export const Dialog: React.FC<DialogProps> = ({
           )}
         </div>
       </div>
-    </FocusTrap>
   );
 };
 

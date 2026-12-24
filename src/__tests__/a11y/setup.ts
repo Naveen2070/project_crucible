@@ -13,3 +13,7 @@ declare module 'vitest' {
 
 // Initialize registry for tests
 await initRegistry(process.cwd());
+
+// jsdom has no canvas and logs "Not implemented" whenever axe probes for one.
+// Returning null is what jsdom does anyway, without the warning.
+HTMLCanvasElement.prototype.getContext = () => null;

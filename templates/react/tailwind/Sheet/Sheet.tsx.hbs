@@ -1,0 +1,98 @@
+import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { activateModal } from './utils/modal';
+import { getPortalRoot } from './utils/portal';
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+export interface SheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  /** Edge the sheet slides in from */
+  side?: SheetSide;
+  size?: SheetSize;
+  /** Close when the backdrop is clicked. Default true. */
+  closeOnOverlayClick?: boolean;
+  children?: React.ReactNode;
+  footer?: React.ReactNode;
+  className?: string;
+}
+
+const SIDE_CLASSES: Record<SheetSide, string> = {
+  right: 'top-0 right-0 bottom-0 border-l',
+  left: 'top-0 left-0 bottom-0 border-r',
+  top: 'top-0 left-0 right-0 border-b',
+  bottom: 'bottom-0 left-0 right-0 border-t',
+};
+
+// Width for left/right sheets, height for top/bottom ones.
+const SIZE_CLASSES: Record<SheetSide, Record<SheetSize, string>> = {
+  right: { sm: 'w-[min(18rem,100vw)]', md: 'w-[min(24rem,100vw)]', lg: 'w-[min(32rem,100vw)]' },
+  left: { sm: 'w-[min(18rem,100vw)]', md: 'w-[min(24rem,100vw)]', lg: 'w-[min(32rem,100vw)]' },
+  top: { sm: 'h-[min(18rem,100vh)]', md: 'h-[min(24rem,100vh)]', lg: 'h-[min(32rem,100vh)]' },
+  bottom: { sm: 'h-[min(18rem,100vh)]', md: 'h-[min(24rem,100vh)]', lg: 'h-[min(32rem,100vh)]' },
+};
+
+export const Sheet: React.FC<SheetProps> = ({
+  isOpen,
+  onClose,
+  title,
+  description,
+  side = 'right',
+  size = 'md',
+  closeOnOverlayClick = true,
+  children,
+  footer,
+  className,
+}) => {
+  const titleId = useId();
+  const descriptionId = useId();
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
+  // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+  useEffect(() => {
+    if (!isOpen || !sheetRef.current) return;
+    return activateModal(sheetRef.current, { onClose: () => onCloseRef.current() });
+  }, [isOpen]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      className={"fixed inset-0 z-50 bg-black/50"}
+      onClick={closeOnOverlayClick ? onClose : undefined}
+    >
+      <div
+        ref={sheetRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={['fixed flex flex-col box-border bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] shadow-2xl outline-none', SIDE_CLASSES[side], SIZE_CLASSES[side][size], className].filter(Boolean).join(' ')}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <header className={"flex items-start justify-between gap-4 p-6 pb-2"}>
+          <h2 id={titleId} className={"m-0 text-lg font-semibold"}>{title}</h2>
+          <button type="button" className={"inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] text-2xl leading-none text-[var(--color-text-muted)] hover:bg-[var(--color-secondary)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"} onClick={onClose} aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </header>
+        {description && <p id={descriptionId} className={"m-0 px-6 text-sm text-[var(--color-text-muted)]"}>{description}</p>}
+        <div className={"flex-1 overflow-y-auto p-6"}>{children}</div>
+        {footer && <footer className={"flex justify-end gap-3 p-6 border-t border-[var(--color-border)]"}>{footer}</footer>}
+      </div>
+    </div>,
+    getPortalRoot(),
+  );
+};
+
+Sheet.displayName = 'Sheet';

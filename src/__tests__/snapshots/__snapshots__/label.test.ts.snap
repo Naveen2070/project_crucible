@@ -1,12 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Label snapshots > angular css mode snapshot (monolithic) 1`] = `
-"import { Component, Input } from '@angular/core';
+"import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-label',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './label.component.html',
   styleUrls: ['./label.component.css'],
@@ -113,7 +114,6 @@ exports[`Label snapshots > css mode snapshot 2`] = `
 
 exports[`Label snapshots > css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
 import { Label } from './Label';
 
 const meta: Meta<typeof Label> = {

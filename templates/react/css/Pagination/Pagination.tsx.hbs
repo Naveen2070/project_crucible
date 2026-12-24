@@ -1,0 +1,100 @@
+import React from 'react';
+{{> react/styles-import}}
+import { getPaginationRange } from './utils/pagination-range';
+
+export type PaginationSize = {{> shared/size-types}};
+
+export interface PaginationProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onChange'> {
+  /** Current page, 1-based */
+  page: number;
+  /** Total number of pages */
+  pageCount: number;
+  /** Called with the new page when the user picks one */
+  onPageChange: (page: number) => void;
+  /** Pages shown on each side of the current page */
+  siblingCount?: number;
+  /** Pages always shown at the start and the end */
+  boundaryCount?: number;
+  disabled?: boolean;
+  size?: PaginationSize;
+}
+
+export const Pagination = React.forwardRef<HTMLElement, PaginationProps>(
+  (
+    {
+      page,
+      pageCount,
+      onPageChange,
+      siblingCount = 1,
+      boundaryCount = 1,
+      disabled = false,
+      size = 'md',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+  const items = getPaginationRange(page, pageCount, { siblingCount, boundaryCount });
+  if (items.length === 0) return null;
+
+  const go = (next: number) => {
+    if (!disabled && next >= 1 && next <= pageCount && next !== page) onPageChange(next);
+  };
+
+    return (
+      <nav
+        ref={ref}
+        aria-label="Pagination"
+        className={[styles.pagination, styles[`pagination--${size}`], className].filter(Boolean).join(' ')}
+        {...props}
+      >
+        <ul className={styles['pagination-list']}>
+          <li>
+            <button
+              type="button"
+              className={styles['pagination-button']}
+              onClick={() => go(page - 1)}
+              disabled={disabled || page <= 1}
+              aria-label="Previous page"
+            >
+              <span aria-hidden="true">&lsaquo;</span>
+            </button>
+          </li>
+          {items.map((item) =>
+            typeof item === 'number' ? (
+              <li key={item}>
+                <button
+                  type="button"
+                  className={styles['pagination-button']}
+                  onClick={() => go(item)}
+                  disabled={disabled}
+                  aria-label={`Page ${item}`}
+                  aria-current={item === page ? 'page' : undefined}
+                >
+                  {item}
+                </button>
+              </li>
+            ) : (
+              <li key={item} className={styles['pagination-ellipsis']} aria-hidden="true">
+                &hellip;
+              </li>
+            ),
+          )}
+          <li>
+            <button
+              type="button"
+              className={styles['pagination-button']}
+              onClick={() => go(page + 1)}
+              disabled={disabled || page >= pageCount}
+              aria-label="Next page"
+            >
+              <span aria-hidden="true">&rsaquo;</span>
+            </button>
+          </li>
+        </ul>
+      </nav>
+    );
+  },
+);
+
+Pagination.displayName = 'Pagination';

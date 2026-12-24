@@ -10,6 +10,8 @@
       "enum": ["css", "tailwind", "scss", "nativewind", "stylesheet"],
       "default": "css"
     },
+    "colorFormat": { "type": "string", "enum": ["hex", "oklch"], "default": "hex" },
+    "tailwindTheme": { "type": "boolean", "default": false },
     "darkMode": {
       "oneOf": [
         { "type": "boolean" },
@@ -83,7 +85,8 @@
     "plugins": {
       "type": "object",
       "properties": {
-        "strict": { "type": "boolean", "default": false }
+        "strict": { "type": "boolean", "default": false },
+        "registries": { "type": "array", "items": { "type": "string" } }
       }
     }
   },

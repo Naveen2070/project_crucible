@@ -1,0 +1,17 @@
+<div [class]="'slider slider--' + size()">
+  <input
+    type="range"
+    class="slider-input"
+    [min]="min()"
+    [max]="max()"
+    [step]="step()"
+    [value]="value()"
+    [disabled]="disabled()"
+    [attr.aria-label]="label()"
+    [style.--slider-fill]="fill()"
+    (input)="onInput($event)"
+  />
+  @if (showValue()) {
+    <output class="slider-value" aria-hidden="true">\{{ value() }}</output>
+  }
+</div>

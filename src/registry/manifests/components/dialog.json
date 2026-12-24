@@ -13,9 +13,7 @@
   "behaviours": ["closeable", "focusTrap", "scrollLock"],
   "a11y": { "role": "dialog", "focusTrap": true },
   "dependencies": ["Button"],
-  "peerDependencies": {
-    "react": ["focus-trap-react"]
-  },
+  "utils": ["modal"],
   "tailwindDefaults": {
     "default": "bg-[var(--color-surface)]",
     "confirm": "bg-[var(--color-surface)] border-t-4 border-[var(--color-primary)]"

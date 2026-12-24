@@ -1,9 +1,22 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Dialog snapshots > css mode snapshot 1`] = `
-"import React, { useEffect, useId, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+"import React, { useEffect, useId, useRef, useState, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
 import styles from './Dialog.module.css';
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
+
 export type DialogVariant = 'default' | 'confirm';
 export type DialogSize    = 'sm' | 'md' | 'lg';
 
@@ -22,6 +35,8 @@ interface DialogContextValue {
   onClose: () => void;
   size: DialogSize;
   titleId: string;
+  hasDescription: boolean;
+  setHasDescription: (value: boolean) => void;
 }
 
 const DialogContext = createContext<DialogContextValue | undefined>(undefined);
@@ -44,37 +59,13 @@ export const DialogRoot = ({
   size?: DialogSize;
 }) => {
   const titleId = useId();
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
+  const [hasDescription, setHasDescription] = useState(false);
 
   if (!isOpen) return null;
 
   return (
-    <DialogContext.Provider value={{ isOpen, onClose, size, titleId }}>
-      <FocusTrap>
-        {children as React.ReactElement}
-      </FocusTrap>
+    <DialogContext.Provider value={{ isOpen, onClose, size, titleId, hasDescription, setHasDescription }}>
+      {children}
     </DialogContext.Provider>
   );
 };
@@ -89,14 +80,18 @@ export const DialogOverlay = ({ children, className }: { children: React.ReactNo
 };
 
 export const DialogContent = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { size, titleId } = useDialogContext();
+  const { size, titleId, hasDescription, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
     <div
+      ref={ref}
+      tabIndex={-1}
       className={[styles.Dialog, styles[\`Dialog--\${size}\`], className].filter(Boolean).join(' ')}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      aria-describedby={\`\${titleId}-desc\`}
+      aria-describedby={hasDescription ? \`\${titleId}-desc\` : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       {children}
@@ -116,7 +111,11 @@ export const DialogTitle = ({ children, className }: { children: React.ReactNode
 };
 
 export const DialogDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => {
-  const { titleId } = useDialogContext();
+  const { titleId, setHasDescription } = useDialogContext();
+  useEffect(() => {
+    setHasDescription(true);
+    return () => setHasDescription(false);
+  }, [setHasDescription]);
   return <p id={\`\${titleId}-desc\`} className={[styles.description, className].filter(Boolean).join(' ')}>{children}</p>;
 };
 
@@ -280,7 +279,7 @@ exports[`Dialog snapshots > css mode snapshot 2`] = `
 
 exports[`Dialog snapshots > css mode snapshot 3`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Dialog } from './Dialog';
 
 const meta: Meta<typeof Dialog> = {
@@ -289,16 +288,14 @@ const meta: Meta<typeof Dialog> = {
   tags: ['autodocs'],
   parameters: { layout: 'centered' },
   argTypes: {
-    variant:  { control: 'select', options: ['default', 'confirm'] },
     size:     { control: 'select', options: ['sm', 'md', 'lg'] },
   },
 };
 export default meta;
 type Story = StoryObj<typeof Dialog>;
-import { Button } from '../Button/Button';
 
 export const Default: Story = {
-  args: { variant: 'default', size: 'md' },
+  args: { size: 'md' },
   render: (args) => {
     const [isOpen, setIsOpen] = useState(false);
     return (
@@ -320,31 +317,6 @@ export const Default: Story = {
                   <button onClick={() => setIsOpen(false)}>Confirm</button>
                 </div>
               </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Overlay>
-        </Dialog>
-      </div>
-    );
-  },
-};
-
-export const Confirm: Story = {
-  args: { variant: 'confirm' },
-  render: (args) => {
-    const [isOpen, setIsOpen] = useState(false);
-    return (
-      <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <button onClick={() => setIsOpen(true)}>Open Confirm Dialog</button>
-        <Dialog {...args} isOpen={isOpen} onClose={() => setIsOpen(false)}>
-          <Dialog.Overlay>
-            <Dialog.Content>
-              <Dialog.Header>
-                <Dialog.Title>Confirm Variant</Dialog.Title>
-                <Dialog.Close />
-              </Dialog.Header>
-              <Dialog.Body>
-                <p>Dialog content with confirm variant.</p>
-              </Dialog.Body>
             </Dialog.Content>
           </Dialog.Overlay>
         </Dialog>
@@ -429,8 +401,21 @@ export const Lg: Story = {
 `;
 
 exports[`Dialog snapshots > tailwind mode snapshot 1`] = `
-"import React, { useEffect, useId, createContext, useContext } from 'react';
-import { FocusTrap } from 'focus-trap-react';
+"import React, { useEffect, useId, useRef, createContext, useContext } from 'react';
+import { activateModal } from './utils/modal';
+
+
+/** Focus trap, Escape (topmost layer only), scroll lock and focus restore: see ./utils/modal. */
+function useModal(ref: React.RefObject<HTMLElement | null>, active: boolean, onClose: () => void) {
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    if (!active || !ref.current) return;
+    return activateModal(ref.current, { onClose: () => onCloseRef.current() });
+  }, [active, ref]);
+}
 
 const variantClasses: Record<string, string> = {
   default: 'bg-[var(--color-surface)]',
@@ -479,29 +464,6 @@ const DialogRoot: React.FC<DialogProps> = ({
 }) => {
   const titleId = useId();
 
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleEscape);
-    }
-    return () => {
-      window.removeEventListener('keydown', handleEscape);
-    };
-  }, [isOpen, onClose]);
-
   if (!isOpen) return null;
 
   return (
@@ -524,10 +486,13 @@ const DialogOverlay: React.FC<{ children: React.ReactNode; className?: string }>
 };
 
 const DialogContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => {
-  const { titleId, variant, size } = useDialogContext();
+  const { titleId, variant, size, onClose } = useDialogContext();
+  const ref = useRef<HTMLDivElement>(null);
+  useModal(ref, true, onClose);
   return (
-    <FocusTrap>
       <div
+        ref={ref}
+        tabIndex={-1}
         className={[
           'w-full bg-[var(--color-surface)] rounded-[var(--radius-lg)] shadow-2xl overflow-hidden',
           variantClasses[variant],
@@ -541,7 +506,6 @@ const DialogContent: React.FC<{ children: React.ReactNode; className?: string }>
       >
         {children}
       </div>
-    </FocusTrap>
   );
 };
 
@@ -606,7 +570,7 @@ DialogFooter.displayName = 'Dialog.Footer';
 
 exports[`Dialog snapshots > tailwind mode snapshot 2`] = `
 "import type { Meta, StoryObj } from '@storybook/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Dialog } from './Dialog';
 
 const meta: Meta<typeof Dialog> = {
@@ -615,16 +579,14 @@ const meta: Meta<typeof Dialog> = {
   tags: ['autodocs'],
   parameters: { layout: 'centered' },
   argTypes: {
-    variant:  { control: 'select', options: ['default', 'confirm'] },
     size:     { control: 'select', options: ['sm', 'md', 'lg'] },
   },
 };
 export default meta;
 type Story = StoryObj<typeof Dialog>;
-import { Button } from '../Button/Button';
 
 export const Default: Story = {
-  args: { variant: 'default', size: 'md' },
+  args: { size: 'md' },
   render: (args) => {
     const [isOpen, setIsOpen] = useState(false);
     return (
@@ -646,31 +608,6 @@ export const Default: Story = {
                   <button onClick={() => setIsOpen(false)}>Confirm</button>
                 </div>
               </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Overlay>
-        </Dialog>
-      </div>
-    );
-  },
-};
-
-export const Confirm: Story = {
-  args: { variant: 'confirm' },
-  render: (args) => {
-    const [isOpen, setIsOpen] = useState(false);
-    return (
-      <div style={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <button onClick={() => setIsOpen(true)}>Open Confirm Dialog</button>
-        <Dialog {...args} isOpen={isOpen} onClose={() => setIsOpen(false)}>
-          <Dialog.Overlay>
-            <Dialog.Content>
-              <Dialog.Header>
-                <Dialog.Title>Confirm Variant</Dialog.Title>
-                <Dialog.Close />
-              </Dialog.Header>
-              <Dialog.Body>
-                <p>Dialog content with confirm variant.</p>
-              </Dialog.Body>
             </Dialog.Content>
           </Dialog.Overlay>
         </Dialog>

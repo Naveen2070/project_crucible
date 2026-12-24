@@ -1,0 +1,73 @@
+.pagination {
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+}
+
+.pagination-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pagination-gap, {{tokens.componentTokens.pagination.gap}});
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--pagination-size, {{tokens.componentTokens.pagination.sizeMd}});
+  height: var(--pagination-size, {{tokens.componentTokens.pagination.sizeMd}});
+  padding: 0 calc(var(--spacing-unit) * 2);
+  border: 1px solid transparent;
+  border-radius: var(--pagination-radius, {{tokens.componentTokens.pagination.radius}});
+  background: transparent;
+  color: var(--pagination-color, {{tokens.componentTokens.pagination.color}});
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.pagination--sm .pagination-button { --pagination-size: {{tokens.componentTokens.pagination.sizeSm}}; font-size: 0.8125rem; }
+.pagination--lg .pagination-button { --pagination-size: {{tokens.componentTokens.pagination.sizeLg}}; font-size: 1rem; }
+
+{{#if features.hover}}
+.pagination-button:hover:not(:disabled):not([aria-current='page']) {
+  background: var(--pagination-hover-bg, {{tokens.componentTokens.pagination.hoverBg}});
+}
+{{/if}}
+
+.pagination-button[aria-current='page'] {
+  background: var(--pagination-active-bg, {{tokens.componentTokens.pagination.activeBg}});
+  color: var(--pagination-active-color, {{tokens.componentTokens.pagination.activeColor}});
+  cursor: default;
+}
+
+.pagination-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+{{#if a11y.focusRing}}
+.pagination-button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+}
+{{/if}}
+
+.pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--pagination-size, {{tokens.componentTokens.pagination.sizeMd}});
+  color: var(--pagination-ellipsis-color, {{tokens.componentTokens.pagination.ellipsisColor}});
+  user-select: none;
+}
+
+{{#if a11y.reduceMotion}}
+@media (prefers-reduced-motion: reduce) {
+  .pagination-button { transition: none; }
+}
+{{/if}}

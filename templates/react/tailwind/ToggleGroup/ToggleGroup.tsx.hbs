@@ -1,0 +1,93 @@
+import React from 'react';
+import { handleToggleKeydown, isPressed, toggleValue } from './utils/toggle-group';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+export interface ToggleGroupOption {
+  value: string;
+  label: React.ReactNode;
+  disabled?: boolean;
+  'aria-label'?: string;
+}
+
+interface ToggleGroupBaseProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  options: ToggleGroupOption[];
+  variant?: ToggleGroupVariant;
+  size?: ToggleGroupSize;
+  disabled?: boolean;
+}
+
+/** `single` keeps at most one item pressed; `multiple` any number. Give the group an aria-label. */
+export type ToggleGroupProps = ToggleGroupBaseProps &
+  (
+    | { type?: 'single'; value: string; onValueChange: (value: string) => void }
+    | { type: 'multiple'; value: string[]; onValueChange: (value: string[]) => void }
+  );
+
+const GROUP_CLASSES: Record<ToggleGroupVariant, string> = {
+{{#each variants}}  {{this}}: '{{lookup ../tailwindVariants this}}',
+{{/each}}
+};
+
+const SIZE_CLASSES: Record<ToggleGroupSize, string> = {
+  sm: 'h-8 text-[0.8125rem]',
+  md: 'h-10 text-sm',
+  lg: 'h-11 text-base',
+};
+
+const ITEM =
+  'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[color-mix(in_srgb,var(--color-primary)_80%,var(--color-text))] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
+
+export const ToggleGroup = React.forwardRef<HTMLDivElement, ToggleGroupProps>(
+  (
+    {
+      options,
+      variant = 'default',
+      size = 'md',
+      disabled = false,
+      type = 'single',
+      value,
+      onValueChange,
+      className,
+      onKeyDown,
+      ...props
+    },
+    ref,
+  ) => {
+    const toggle = (item: string) =>
+      (onValueChange as (next: string | string[]) => void)(toggleValue(type, value, item));
+
+    return (
+      <div
+        ref={ref}
+        role="group"
+        className={['inline-flex items-stretch rounded-[var(--radius-md)]', GROUP_CLASSES[variant], className]
+          .filter(Boolean)
+          .join(' ')}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (!event.defaultPrevented) handleToggleKeydown(event.nativeEvent, event.currentTarget);
+        }}
+        {...props}
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={[ITEM, SIZE_CLASSES[size], variant === 'outline' ? 'border-l border-[var(--color-border)] first:border-l-0' : ''].join(' ')}
+            aria-pressed={isPressed(value, option.value)}
+            aria-label={option['aria-label']}
+            disabled={disabled || option.disabled}
+            onClick={() => toggle(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    );
+  },
+);
+
+ToggleGroup.displayName = 'ToggleGroup';

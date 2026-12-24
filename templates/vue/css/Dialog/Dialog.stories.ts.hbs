@@ -74,9 +74,9 @@ export const WithSlots: Story = {
     setup() { return { args }; },
     template: `
 <Dialog v-bind="args">
-  <template #header>
+  <template #header="{ titleId }">
     <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 2px solid var(--color-primary); padding-bottom: 8px;">
-      <h3 style="margin: 0; color: var(--color-primary);">Custom Header Slot</h3>
+      <h3 :id="titleId" style="margin: 0; color: var(--color-primary);">Custom Header Slot</h3>
       <button @click="args.onClose" style="background: none; border: 1px solid var(--color-primary); color: var(--color-primary); border-radius: var(--radius-sm); padding: 2px 8px;">Exit</button>
     </div>
   </template>

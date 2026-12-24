@@ -1,8 +1,10 @@
+import { withUtilDependencies } from './util-deps';
 import { CrucibleConfig } from '../config/reader';
 import { resolveTokens } from '../tokens/resolver';
 import { getTokensOutDir, getThemeImportPath } from '../tokens/output-path';
 import { buildComponentModel } from '../components/model';
-import { renderComponent, renderGlobalTokens } from '../templates/engine';
+import { renderComponent, renderGlobalTokens, renderTailwindTheme } from '../templates/engine';
+import { wantsTailwindTheme } from '../tokens/tailwind-theme';
 import { Framework, StyleSystem } from '../core/enums';
 import {
   checkComponentDependencies,
@@ -55,10 +57,14 @@ export interface GenerateResult {
   peerDependencies: string[];
   /** Rendered global tokens source — callers decide whether/when to write it. */
   tokens: { content: string; filename: string };
+  /** Tailwind v4 `@theme` file, only when `tailwindTheme` is enabled in the config. */
+  tailwindTheme?: { content: string; filename: string };
 }
 
 export async function generate(req: GenerateRequest): Promise<GenerateResult> {
-  const { components, cwd, outDir, config, framework, generateStories } = req;
+  const { components, cwd, outDir, framework, generateStories } = req;
+  // The model and tokens read config.framework, so an explicit request has to win over it.
+  const config = { ...req.config, framework };
   const vueUseId = req.vueUseId ?? true;
 
   const tokens = resolveTokens(config);
@@ -100,8 +106,10 @@ export async function generate(req: GenerateRequest): Promise<GenerateResult> {
 
       // Only ship utils the generated files actually import — a manifest util may be used by
       // some frameworks but not others (e.g. roving-focus: React DropdownMenu uses floating-ui).
-      const usedUtils = (model.utils ?? []).filter((u) =>
-        Object.values(files).some((content) => content.includes(`./utils/${u}`)),
+      const usedUtils = withUtilDependencies(
+        (model.utils ?? []).filter((u) =>
+          Object.values(files).some((content) => content.includes(`./utils/${u}`)),
+        ),
       );
 
       const pluginId = pluginRegistry.getComponentPluginId(comp) || 'core';
@@ -112,10 +120,13 @@ export async function generate(req: GenerateRequest): Promise<GenerateResult> {
   const tokenModel = buildComponentModel('Button', tokens, config, generateStories);
   const renderedTokens = await renderGlobalTokens(tokenModel);
 
+  const tailwindTheme = wantsTailwindTheme(config) ? await renderTailwindTheme(tokenModel) : undefined;
+
   return {
     components: generatedComponents,
     resolvedComponents: Array.from(resolvedComponents),
     peerDependencies,
     tokens: renderedTokens,
+    ...(tailwindTheme ? { tailwindTheme } : {}),
   };
 }

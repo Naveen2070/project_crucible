@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mergeThreeWay } from '../../migrate/merge';
+import { mergeThreeWay, mergeThreeWayByHunk } from '../../migrate/merge';
 
 describe('mergeThreeWay', () => {
   it('no-op: base === theirs === ours', () => {
@@ -70,5 +70,48 @@ describe('mergeThreeWay', () => {
     const r = mergeThreeWay(base, theirs, ours);
     expect(r.text).toBe("const label = 'café ☕';\n");
     expect(r.clean).toBe(true);
+  });
+});
+
+describe('mergeThreeWayByHunk', () => {
+  const base = 'a\nkeep1\nb\nkeep2\nc\n';
+  const theirs = 'A-theirs\nkeep1\nb\nkeep2\nC-theirs\n';
+  const ours = 'A-ours\nkeep1\nb\nkeep2\nC-ours\n';
+
+  it('asks once per conflicting hunk and applies each choice', async () => {
+    const seen: number[] = [];
+    const r = await mergeThreeWayByHunk(base, theirs, ours, async (h) => {
+      seen.push(h.index);
+      expect(h.total).toBe(2);
+      return h.index === 1 ? 'ours' : 'theirs';
+    });
+    expect(seen).toEqual([1, 2]);
+    expect(r.skipped).toBe(false);
+    expect(r.resolved).toBe(2);
+    expect(r.text).toBe('A-ours\nkeep1\nb\nkeep2\nC-theirs\n');
+  });
+
+  it('"both" keeps ours then theirs; "base" restores the original', async () => {
+    const both = await mergeThreeWayByHunk(base, theirs, ours, async () => 'both');
+    expect(both.text).toContain('A-ours\nA-theirs');
+    const orig = await mergeThreeWayByHunk(base, theirs, ours, async () => 'base');
+    expect(orig.text).toBe(base);
+  });
+
+  it('skipping any hunk aborts the file', async () => {
+    const r = await mergeThreeWayByHunk(base, theirs, ours, async (h) =>
+      h.index === 2 ? undefined : 'ours',
+    );
+    expect(r.skipped).toBe(true);
+  });
+
+  it('never prompts when the merge is clean', async () => {
+    let asked = 0;
+    const r = await mergeThreeWayByHunk('x\nk\ny\n', 'X\nk\ny\n', 'x\nk\nY\n', async () => {
+      asked++;
+      return 'ours';
+    });
+    expect(asked).toBe(0);
+    expect(r.text).toBe('X\nk\nY\n');
   });
 });

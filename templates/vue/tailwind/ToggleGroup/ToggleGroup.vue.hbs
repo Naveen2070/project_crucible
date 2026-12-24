@@ -1,0 +1,68 @@
+<script setup lang="ts">
+import { handleToggleKeydown, isPressed, toggleValue } from './utils/toggle-group';
+import type { ToggleType, ToggleValue } from './utils/toggle-group';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+export interface ToggleGroupOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  ariaLabel?: string;
+}
+
+interface Props {
+  /** `single` keeps at most one item pressed; `multiple` any number (use with v-model) */
+  type?: ToggleType;
+  options: ToggleGroupOption[];
+  variant?: ToggleGroupVariant;
+  size?: ToggleGroupSize;
+  disabled?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  type: 'single',
+  variant: 'default',
+  size: 'md',
+  disabled: false,
+});
+
+const model = defineModel<ToggleValue>({ default: '' });
+
+const toggle = (item: string) => (model.value = toggleValue(props.type, model.value, item));
+
+const onKeydown = (event: KeyboardEvent) =>
+  handleToggleKeydown(event, event.currentTarget as HTMLElement);
+
+const GROUP_CLASSES: Record<ToggleGroupVariant, string> = {
+{{#each variants}}  {{this}}: '{{lookup ../tailwindVariants this}}',
+{{/each}}
+};
+
+const SIZE_CLASSES: Record<ToggleGroupSize, string> = {
+  sm: 'h-8 text-[0.8125rem]',
+  md: 'h-10 text-sm',
+  lg: 'h-11 text-base',
+};
+
+const ITEM =
+  'inline-flex items-center justify-center px-3 bg-transparent text-[var(--color-text)] leading-none cursor-pointer transition-colors first:rounded-l-[var(--radius-md)] last:rounded-r-[var(--radius-md)] hover:bg-[var(--color-secondary)] aria-pressed:bg-[var(--color-secondary)] aria-pressed:text-[color-mix(in_srgb,var(--color-primary)_80%,var(--color-text))] aria-pressed:font-semibold disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:relative';
+</script>
+
+<template>
+  <div role="group" :class="['inline-flex items-stretch rounded-[var(--radius-md)]', GROUP_CLASSES[variant]]" @keydown="onKeydown">
+    <button
+      v-for="option in options"
+      :key="option.value"
+      type="button"
+      :class="[ITEM, SIZE_CLASSES[size], variant === 'outline' ? 'border-l border-[var(--color-border)] first:border-l-0' : '']"
+      :aria-pressed="isPressed(model, option.value)"
+      :aria-label="option.ariaLabel"
+      :disabled="disabled || option.disabled"
+      @click="toggle(option.value)"
+    >
+      <slot name="label" :option="option">\{{ option.label }}</slot>
+    </button>
+  </div>
+</template>

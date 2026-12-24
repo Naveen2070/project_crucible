@@ -14,7 +14,11 @@ full manifest and template contract.
 On every run, Crucible loads:
 
 1. The built-in **core** plugin (the 25 bundled components), then
-2. Every folder under **`.crucible/plugins/*`** in your project that contains a `plugin.json`.
+2. Every folder under **`.crucible/plugins/*`** in your project that contains a `plugin.json`, then
+3. Any **registry** you point at: `crucible add Rating --registry ../shared-kit` (repeatable), or
+   `"plugins": { "registries": ["../shared-kit"] }` in `crucible.config.json` to make it permanent.
+   A registry is either one plugin folder (it has a `plugin.json`) or a folder of plugin folders.
+   Local paths only — check a shared kit out (git submodule, a monorepo package…) and point at it.
 
 Each plugin contributes one or more **component manifests** (JSON specs) plus the **Handlebars
 templates** that render them. If a plugin component shares an `id` with an existing one, the

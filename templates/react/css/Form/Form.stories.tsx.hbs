@@ -1,6 +1,5 @@
-import React from 'react';
 import type { Meta, StoryObj } from '@storybook/react';
-import { Form } from './Form';
+import { Form, type FormValues } from './Form';
 
 const meta: Meta<typeof Form> = {
   title: 'Crucible/Form',
@@ -24,7 +23,7 @@ export const Default: Story = {
   render: () => (
     <Form.Root
       mode="onBlur"
-      onSubmit={(values) => alert(JSON.stringify(values, null, 2))}
+      onSubmit={(values: FormValues) => alert(JSON.stringify(values, null, 2))}
     >
       <Form.Field name="email" rules=\{{ required: true, pattern: { value: /^[^@\s]+@[^@\s]+\.[^@\s]+$/, message: 'Enter a valid email.' } }}>
         <Form.Item>
@@ -54,7 +53,7 @@ export const Default: Story = {
 
 export const Inline: Story = {
   render: () => (
-    <Form.Root variant="inline" onSubmit={(values) => alert(JSON.stringify(values))}>
+    <Form.Root variant="inline" onSubmit={(values: FormValues) => alert(JSON.stringify(values))}>
       <Form.Field name="query" rules=\{{ required: true }}>
         <Form.Item>
           <Form.Label>Search</Form.Label>
@@ -71,7 +70,7 @@ export const Inline: Story = {
 
 export const ValidateOnChange: Story = {
   render: () => (
-    <Form.Root mode="onChange" onSubmit={(values) => alert(JSON.stringify(values))}>
+    <Form.Root mode="onChange" onSubmit={(values: FormValues) => alert(JSON.stringify(values))}>
       <Form.Field name="username" rules=\{{ required: true, minLength: { value: 3, message: 'Too short.' } }}>
         <Form.Item>
           <Form.Label>Username</Form.Label>
@@ -94,7 +93,7 @@ export const SchemaDriven: Story = {
         { name: 'email', label: 'Email', type: 'email', placeholder: 'you@example.com', required: true, description: 'We will never share your email.' },
         { name: 'password', label: 'Password', type: 'password', placeholder: '••••••••', rules: { required: true, minLength: { value: 8 } } },
       ]}
-      onSubmit={(values) => alert(JSON.stringify(values, null, 2))}
+      onSubmit={(values: FormValues) => alert(JSON.stringify(values, null, 2))}
     />
   ),
 };

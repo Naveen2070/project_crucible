@@ -1,0 +1,95 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import { activateModal } from './utils/modal';
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+interface Props {
+  isOpen?: boolean;
+  title: string;
+  description?: string;
+  /** Edge the sheet slides in from */
+  side?: SheetSide;
+  size?: SheetSize;
+  /** Close when the backdrop is clicked */
+  closeOnOverlayClick?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  isOpen: false,
+  description: '',
+  side: 'right',
+  size: 'md',
+  closeOnOverlayClick: true,
+});
+
+const emit = defineEmits<{ (e: 'close'): void }>();
+const onClose = () => emit('close');
+
+const titleId = {{#if vueUseId}}`sheet-title-${useId()}`{{else}}`sheet-title-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const descriptionId = {{#if vueUseId}}`sheet-desc-${useId()}`{{else}}`sheet-desc-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+
+const sheetRef = ref<HTMLElement | null>(null);
+let deactivate: (() => void) | null = null;
+
+// Focus trap, Escape (topmost layer only), scroll lock and focus restore live in ./utils/modal.
+watch(
+  () => props.isOpen,
+  async (open) => {
+    deactivate?.();
+    deactivate = null;
+    if (!open) return;
+    await nextTick();
+    if (sheetRef.value) deactivate = activateModal(sheetRef.value, { onClose });
+  },
+  { immediate: true, flush: 'post' },
+);
+
+onBeforeUnmount(() => deactivate?.());
+
+const SIDE_CLASSES: Record<SheetSide, string> = {
+  right: 'top-0 right-0 bottom-0 border-l',
+  left: 'top-0 left-0 bottom-0 border-r',
+  top: 'top-0 left-0 right-0 border-b',
+  bottom: 'bottom-0 left-0 right-0 border-t',
+};
+
+// Width for left/right sheets, height for top/bottom ones.
+const SIZE_CLASSES: Record<SheetSide, Record<SheetSize, string>> = {
+  right: { sm: 'w-[min(18rem,100vw)]', md: 'w-[min(24rem,100vw)]', lg: 'w-[min(32rem,100vw)]' },
+  left: { sm: 'w-[min(18rem,100vw)]', md: 'w-[min(24rem,100vw)]', lg: 'w-[min(32rem,100vw)]' },
+  top: { sm: 'h-[min(18rem,100vh)]', md: 'h-[min(24rem,100vh)]', lg: 'h-[min(32rem,100vh)]' },
+  bottom: { sm: 'h-[min(18rem,100vh)]', md: 'h-[min(24rem,100vh)]', lg: 'h-[min(32rem,100vh)]' },
+};
+
+const SHEET =
+  'fixed flex flex-col box-border bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)] shadow-2xl outline-none';
+</script>
+
+<template>
+  <Teleport to="body">
+    <div v-if="isOpen" class="fixed inset-0 z-50 bg-black/50" @click="closeOnOverlayClick && onClose()">
+      <div
+        ref="sheetRef"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
+        :aria-labelledby="titleId"
+        :aria-describedby="description ? descriptionId : undefined"
+        :class="[SHEET, SIDE_CLASSES[side], SIZE_CLASSES[side][size]]"
+        @click.stop
+      >
+        <header class="flex items-start justify-between gap-4 p-6 pb-2">
+          <h2 :id="titleId" class="m-0 text-lg font-semibold">\{{ props.title }}</h2>
+          <button type="button" class="inline-flex items-center justify-center w-8 h-8 rounded-[var(--radius-sm)] text-2xl leading-none text-[var(--color-text-muted)] hover:bg-[var(--color-secondary)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]" aria-label="Close" @click="onClose">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </header>
+        <p v-if="description" :id="descriptionId" class="m-0 px-6 text-sm text-[var(--color-text-muted)]">\{{ description }}</p>
+        <div class="flex-1 overflow-y-auto p-6"><slot /></div>
+        <footer v-if="$slots.footer" class="flex justify-end gap-3 p-6 border-t border-[var(--color-border)]"><slot name="footer" /></footer>
+      </div>
+    </div>
+  </Teleport>
+</template>

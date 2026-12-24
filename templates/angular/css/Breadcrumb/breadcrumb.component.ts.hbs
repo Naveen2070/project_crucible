@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 export interface BreadcrumbItem {
@@ -11,6 +11,7 @@ type DisplayItem = BreadcrumbItem & { ellipsis?: boolean };
 @Component({
   selector: 'app-breadcrumb',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './breadcrumb.component.html',
   styleUrls: ['./breadcrumb.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],

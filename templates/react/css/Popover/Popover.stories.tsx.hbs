@@ -1,5 +1,5 @@
-import React from 'react';
-import type { Meta, StoryObj } from '@storybook/react';
+{{#if features.compoundComponents}}import React from 'react';
+{{/if}}import type { Meta, StoryObj } from '@storybook/react';
 import { Popover } from './Popover';
 import { Button } from '../Button/Button';
 
@@ -40,6 +40,7 @@ const meta: Meta<typeof Popover> = {
 export default meta;
 type Story = StoryObj<typeof Popover>;
 
+{{#if features.compoundComponents}}
 export const Default: Story = {
   render: (args) => (
     <Popover.Root {...args}>
@@ -269,3 +270,33 @@ export const WithItems: Story = {
     </Popover.Root>
   ),
 };
+{{else}}
+export const Default: Story = {
+  render: (args) => (
+    <Popover {...args}>
+      <Button>Open Popover</Button>
+      <p style=\{{ margin: 0 }}>Set the dimensions for the layer.</p>
+    </Popover>
+  ),
+};
+
+export const HoverTrigger: Story = {
+  args: { trigger: 'hover' },
+  render: (args) => (
+    <Popover {...args}>
+      <Button variant="ghost">Hover for info</Button>
+      <p style=\{{ margin: 0 }}>Opens on pointer-enter.</p>
+    </Popover>
+  ),
+};
+
+export const Modal: Story = {
+  args: { modal: true },
+  render: (args) => (
+    <Popover {...args}>
+      <Button>Open modal popover</Button>
+      <p style=\{{ margin: 0 }}>Focus is trapped while this is open.</p>
+    </Popover>
+  ),
+};
+{{/if}}

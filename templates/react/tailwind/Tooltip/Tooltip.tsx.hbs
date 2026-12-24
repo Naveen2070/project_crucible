@@ -20,7 +20,9 @@ import {
   safePolygon,
   type Placement,
   FloatingPortal,
+{{#if features.compoundComponents}}
   FloatingArrow,
+{{/if}}
   arrow,
   useMergeRefs,
   limitShift,
@@ -164,9 +166,9 @@ const InternalTrigger = React.forwardRef<
       context.getReferenceProps({
         ref,
         ...props,
-        ...children.props,
+        ...(children.props as Record<string, unknown>),
         "data-state": context.open ? "open" : "closed",
-      })
+      } as React.HTMLProps<Element>)
     );
   }
 
@@ -187,7 +189,7 @@ const InternalPortal = ({ children }: { children: React.ReactNode }) => (
   <FloatingPortal>{children}</FloatingPortal>
 );
 
-interface TooltipContentProps extends React.HTMLProps<HTMLDivElement> {
+interface TooltipContentProps extends Omit<React.HTMLProps<HTMLDivElement>, 'size'> {
   size?: TooltipSize;
   variant?: TooltipVariant;
 }
@@ -231,9 +233,14 @@ const InternalContent = React.forwardRef<HTMLDivElement, TooltipContentProps>(
   }
 );
 
+{{#if features.compoundComponents}}
 const InternalArrow = React.forwardRef<
   SVGSVGElement,
-  React.SVGProps<SVGSVGElement>
+  Omit<React.SVGProps<SVGSVGElement>, 'width' | 'height' | 'strokeWidth'> & {
+    width?: number;
+    height?: number;
+    strokeWidth?: number;
+  }
 >(function TooltipArrow({ className, ...props }, propRef) {
   const { context: floatingContext, setArrowElement } = useTooltipContext();
   const ref = useMergeRefs([setArrowElement, propRef]);
@@ -248,6 +255,7 @@ const InternalArrow = React.forwardRef<
     />
   );
 });
+{{/if}}
 
 {{#if features.compoundComponents}}
 export const TooltipRoot = InternalRoot;

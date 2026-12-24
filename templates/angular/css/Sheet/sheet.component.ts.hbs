@@ -1,0 +1,75 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { activateModal } from './utils/modal';
+
+let uid = 0;
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+@Component({
+  selector: 'app-sheet',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './sheet.component.html',
+  styleUrls: ['./sheet.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class SheetComponent {
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private deactivate: (() => void) | null = null;
+
+  readonly isOpen = input(false);
+  readonly title = input('');
+  readonly description = input('');
+  /** Edge the sheet slides in from */
+  readonly side = input<SheetSide>('right');
+  readonly size = input<SheetSize>('md');
+  /** Close when the backdrop is clicked */
+  readonly closeOnOverlayClick = input(true);
+
+  readonly close = output<void>();
+
+  readonly titleId = `sheet-title-${++uid}`;
+  readonly descriptionId = `sheet-desc-${++uid}`;
+
+  constructor() {
+    // Focus trap, Escape (topmost layer only), scroll lock and focus restore: ./utils/modal.
+    effect((onCleanup) => {
+      if (!this.isOpen()) return;
+      let cancelled = false;
+      // Wait for the @if block to render before moving focus into it.
+      queueMicrotask(() => {
+        const sheet = this.host.nativeElement.querySelector<HTMLElement>('[role="dialog"]');
+        if (sheet && !cancelled) this.deactivate = activateModal(sheet, { onClose: () => this.onClose() });
+      });
+      onCleanup(() => {
+        cancelled = true;
+        this.release();
+      });
+    });
+    inject(DestroyRef).onDestroy(() => this.release());
+  }
+
+  onClose() {
+    this.close.emit();
+  }
+
+  onOverlayClick() {
+    if (this.closeOnOverlayClick()) this.onClose();
+  }
+
+  private release() {
+    this.deactivate?.();
+    this.deactivate = null;
+  }
+}

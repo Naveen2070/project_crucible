@@ -78,7 +78,7 @@ describe('Switch snapshots', () => {
 
     expect(files['Switch.vue']).toMatchSnapshot();
     expect(files['Switch.vue']).toContain('role="switch"');
-    expect(files['Switch.vue']).toContain('update:modelValue');
+    expect(files['Switch.vue']).toContain('defineModel<boolean>');
   });
 
   it('angular css mode snapshot (monolithic)', async () => {

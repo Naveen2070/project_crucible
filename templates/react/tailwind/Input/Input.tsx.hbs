@@ -1,4 +1,4 @@
-import React, { useId, useState, createContext, useContext } from 'react';
+import React, { useId, useState{{#if features.compoundComponents}}, createContext, useContext{{/if}} } from 'react';
 
 const variantClasses: Record<string, string> = {
 {{#each variants}}  {{this}}: '{{lookup ../tailwindVariants this}}',
