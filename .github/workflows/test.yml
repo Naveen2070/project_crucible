@@ -40,7 +40,7 @@ jobs:
         run: npm run check:size
 
       - name: Run unit tests
-        run: npm test -- --update
+        run: npm test -- --run
 
       - name: Run E2E tests
         run: npm run test:e2e
