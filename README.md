@@ -254,6 +254,7 @@ your project, with **zero runtime dependency**. Switch frameworks/styles with `-
 | `Combobox` | — | sm, md, lg | open, closed, disabled | Editable select (WAI-ARIA combobox, list autocomplete): type to filter, arrows skip disabled options, Enter / click picks, Escape and blur revert; `options`, `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`), custom `filter`, `onInputChange` for async search, `name` for forms |
 | `Command` | — | sm, md, lg | empty | Command palette body: search field plus a ranked, grouped list of `items` (label, `group`, `shortcut`, `keywords`, `disabled`); arrows skip disabled rows, Enter / click calls `onSelect` (Vue `@select`, Angular `(select)`), first Escape clears the search. Put it in a `Dialog` for a ⌘K palette |
 | `ContextMenu` | — | sm, md, lg | open, closed | Wraps an area; right-click (or Shift+F10 / Menu key) opens a `role="menu"` of `items` at the pointer, flipping to stay on screen. Arrows skip disabled items, Home/End, type-ahead, Enter / Space / click calls `onSelect` (Vue `@select`, Angular `(select)`), Escape / Tab / outside click close and focus returns to where it was. No submenus; touch long-press is not wired up |
+| `HoverCard` | — | sm, md, lg | open, closed | Rich preview card for a link or button: opens after `openDelay` on hover or at once on keyboard focus, stays open while the pointer is over it, closes on `closeDelay` / blur / Escape, flips to stay on screen. The trigger is described by the card while it is open and Tab reaches links inside it. Touch does not open it |
 
 ---
 

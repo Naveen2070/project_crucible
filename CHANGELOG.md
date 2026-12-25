@@ -25,7 +25,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `ContextMenu` (React, Vue, Angular; CSS, SCSS and Tailwind): wraps an area and opens a menu of
   actions at the pointer on right-click or Shift+F10. Keyboard navigation with type-ahead, separators,
   destructive and disabled items, shortcuts, viewport-aware placement and focus restore.
-- Shared helpers `context-menu`, `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
+- `HoverCard` (React, Vue, Angular; CSS, SCSS and Tailwind): a delayed, hoverable and dismissible
+  preview card for a link or button, also opened by keyboard focus. Flips to stay on screen and links
+  trigger and card with `aria-describedby`.
+- Shared helpers `hover-card`, `context-menu`, `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
   orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
 
 ## [1.3.0] - 2026-12-24
