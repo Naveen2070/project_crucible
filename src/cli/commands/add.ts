@@ -22,6 +22,7 @@ import { installPeerDependenciesSmart } from '../utils/deps';
 import { importTokensInIndexHtml } from '../../scaffold/html';
 import { pathExists } from '../../utils/fs';
 import { detectVueVersion, supportsVueUseId } from '../../utils/semver';
+import { checkFrameworkSupport } from '../../utils/framework-support';
 import { configVersionHint } from '../utils/config-version';
 import { runUpgrade } from './upgrade';
 
@@ -190,12 +191,25 @@ export async function runAdd(components: string[], opts: any) {
       if (!vueUseId && !opts.quiet) {
         console.warn(
           ansis.yellow(
-            `⚠ Detected Vue ${vueVersion} (<3.5). Generated components use a deprecated ID fallback.`,
+            `⚠ Detected Vue ${vueVersion} (<3.5). Generated components use the Vue 3.4-compatible ID fallback.`,
           ),
         );
         console.warn(
-          ansis.gray(`   useId() is the default — upgrade to Vue 3.5+ to use it.`),
+          ansis.gray(`   Upgrade to Vue 3.5+ to get the native useId().`),
         );
+      }
+    }
+
+    // Host framework version: we write and test for the current release and the one before it.
+    {
+      const support = await checkFrameworkSupport(config.framework, cwd);
+      if (support?.status === 'too-old' && !opts.quiet) {
+        console.warn(
+          ansis.yellow(
+            `⚠ Detected ${support.label} ${support.version}. Crucible supports ${support.label} ${support.range}.`,
+          ),
+        );
+        console.warn(ansis.gray('   Generated components may not compile on older versions.'));
       }
     }
 

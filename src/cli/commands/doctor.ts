@@ -9,6 +9,7 @@ import { getPeerDependencies } from '../../registry/peer-deps';
 import { pluginRegistry } from '../../plugins/registry';
 import { loadHashes, hashContent } from '../../scaffold/writer';
 import { pathExists, readJson } from '../../utils/fs';
+import { checkFrameworkSupport } from '../../utils/framework-support';
 import { getEngineVersion, configVersionHint } from '../utils/config-version';
 
 interface DoctorResult {
@@ -228,6 +229,16 @@ export async function runDoctor(opts: { cwd?: string; json?: boolean } = {}) {
   } else {
     log(ansis.gray('— Tailwind check skipped (not using Tailwind style system).'));
     result.tailwind = true;
+  }
+
+  // 2a. Host framework version against the supported window (current release and the one before)
+  if (config?.framework) {
+    const support = await checkFrameworkSupport(config.framework, cwd);
+    if (support?.status === 'supported') {
+      log(ansis.green(`✔ ${support.label} ${support.version} is supported (${support.range}).`));
+    } else if (support?.status === 'too-old') {
+      log(ansis.yellow(`⚠ ${support.label} ${support.version} is older than the supported range (${support.range}).`));
+    }
   }
 
   // 2b. Check React Native / NativeWind Setup (if applicable)
