@@ -249,6 +249,7 @@ your project, with **zero runtime dependency**. Switch frameworks/styles with `-
 | `ToggleGroup` | default, outline                                                   | sm, md, lg           | disabled                    | `role="group"` of `aria-pressed` buttons, `single` or `multiple`, arrow-key navigation; data-driven `options` |
 | `Sheet` | —                                                                        | sm, md, lg           | open, closed                | Modal side panel from any edge (`side`), focus trap, Escape, scroll lock, focus restore; portalled (React `createPortal`, Vue `Teleport`) |
 | `Slider` | —                                                                       | sm, md, lg           | disabled                    | Styled native `input[type=range]` (keyboard + AT for free), snapped `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`), optional value readout |
+| `Calendar` | — | sm, md, lg | disabled | WAI-ARIA date grid for a single date: roving-tabindex day buttons, arrows / Home / End / PageUp / PageDown (Shift = year), `min` / `max` / `isDateDisabled`, `weekStartsOn`, `locale`; `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`) |
 
 ---
 

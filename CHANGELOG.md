@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `Calendar` (React, Vue, Angular; CSS, SCSS and Tailwind): a single-date month grid following the
+  WAI-ARIA date grid pattern. Roving tabindex, arrow / Home / End / PageUp / PageDown keys
+  (Shift for year), disabled dates via `min`, `max` and `isDateDisabled`, `weekStartsOn`, `locale`,
+  controlled or uncontrolled value and month.
+- Shared helpers `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
+  orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
+
 ## [1.3.0] - 2026-12-24
 
 ### Upgrade notes

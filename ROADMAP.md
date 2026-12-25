@@ -315,9 +315,9 @@ graph LR
 
 ### Next batch (1.3.x)
 
-Not started: `Combobox`, `DatePicker`, `Calendar`, `Command`, `ContextMenu`, `HoverCard`, `Stepper`.
+Not started: `Combobox`, `DatePicker`, `Command`, `ContextMenu`, `HoverCard`, `Stepper`.
 `Combobox`, `Command` and `ContextMenu` need roving focus and typeahead in the shared primitives
-first; `DatePicker` builds on `Calendar`.
+first; `DatePicker` builds on `Calendar` (shipped in 1.3.x).
 
 ### Also open
 
