@@ -22,11 +22,18 @@ import { Dialog as NwDialog } from './components/nativewind/Dialog/Dialog';
 import { Form as NwForm } from './components/nativewind/Form/Form';
 import { Accordion as NwAccordion } from './components/nativewind/Accordion/Accordion';
 import { Tabs as NwTabs } from './components/nativewind/Tabs/Tabs';
+import { Stepper as NwStepper } from './components/nativewind/Stepper/Stepper';
+import { ToggleGroup as NwToggleGroup } from './components/nativewind/ToggleGroup/ToggleGroup';
+import { Select as NwSelect } from './components/nativewind/Select/Select';
+import { Sheet as NwSheet } from './components/nativewind/Sheet/Sheet';
+import { toast as nwToast } from './components/nativewind/Toast/Toast';
 
 // ponytail: compound-mode roots (Button/Card/etc.) render children inside Pressable/View
 // containers - strings must always be wrapped in <Text> per RN rules.
 export function DemoNativeWind({ dark }: { dark: boolean }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [fruit, setFruit] = React.useState<string | undefined>();
 
   return (
     <View>
@@ -147,6 +154,45 @@ export function DemoNativeWind({ dark }: { dark: boolean }) {
         </View>
         <NwSkeleton width={220} height={16} />
         <NwSeparator />
+      </Section>
+      <Section title="Stepper · ToggleGroup · Select" dark={dark}>
+        <NwStepper
+          defaultCurrent={1}
+          interactive
+          steps={[
+            { value: 'cart', label: 'Cart' },
+            { value: 'ship', label: 'Shipping' },
+            { value: 'pay', label: 'Payment' },
+          ]}
+        />
+        <NwToggleGroup
+          label="Text alignment"
+          defaultValue="center"
+          options={[
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Center' },
+            { value: 'right', label: 'Right' },
+          ]}
+        />
+        <NwSelect
+          label="Fruit"
+          placeholder="Pick a fruit"
+          value={fruit}
+          onValueChange={setFruit}
+          options={[
+            { value: 'apple', label: 'Apple' },
+            { value: 'banana', label: 'Banana' },
+            { value: 'cherry', label: 'Cherry' },
+          ]}
+        />
+      </Section>
+
+      <Section title="Sheet · Toast" dark={dark}>
+        <NwButton variant="outline" onPress={() => setSheetOpen(true)}><Text>Open sheet</Text></NwButton>
+        <NwButton variant="secondary" onPress={() => nwToast.success('Saved', { description: 'Your changes are stored.' })}><Text>Show toast</Text></NwButton>
+        <NwSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title="Filters" description="Narrow down the results.">
+          <Text>Sheet content goes here.</Text>
+        </NwSheet>
       </Section>
     </View>
   );

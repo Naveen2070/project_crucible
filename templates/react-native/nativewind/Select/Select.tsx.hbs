@@ -1,0 +1,116 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable, Modal, ScrollView } from 'react-native';
+
+export type SelectVariant = {{> shared/variant-types}};
+export type SelectSize = {{> shared/size-types}};
+
+const HEIGHT: Record<string, string> = { sm: 'min-h-9', md: 'min-h-11', lg: 'min-h-[52px]' };
+const TEXT: Record<string, string> = { sm: 'text-[13px]', md: 'text-sm', lg: 'text-base' };
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  options: SelectOption[];
+  /** Controlled value */
+  value?: string;
+  /** Initial value when uncontrolled */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** Text shown while nothing is selected */
+  placeholder?: string;
+  /** Field label shown above the trigger; also the accessible name */
+  label?: string;
+  /** Error message; turns the field red and is read out with the label */
+  error?: string;
+  variant?: SelectVariant;
+  size?: SelectSize;
+  disabled?: boolean;
+  className?: string;
+}
+
+export const Select = React.forwardRef<React.ComponentRef<typeof View>, SelectProps>(
+  (
+    { options, value: controlled, defaultValue, onValueChange, placeholder = 'Select…', label, error, variant = 'default', size = 'md', disabled, className },
+    ref,
+  ) => {
+    const [open, setOpen] = useState(false);
+    const [inner, setInner] = useState(defaultValue);
+    const value = controlled !== undefined ? controlled : inner;
+    const selected = options.find((o) => o.value === value);
+    const invalid = !!error || variant === 'error';
+
+    const choose = (option: SelectOption) => {
+      if (option.disabled) return;
+      if (controlled === undefined) setInner(option.value);
+      onValueChange?.(option.value);
+      setOpen(false);
+    };
+
+    return (
+      <View ref={ref} className={['gap-1.5', className].filter(Boolean).join(' ')}>
+        {label ? <Text className="text-sm font-medium text-foreground">{label}</Text> : null}
+        <Pressable
+          disabled={disabled}
+          onPress={() => setOpen(true)}
+          accessibilityRole="combobox"
+          accessibilityLabel={label ?? placeholder}
+          accessibilityValue={selected ? { text: selected.label } : undefined}
+          accessibilityHint="Opens a list of options"
+          accessibilityState=\{{ expanded: open, disabled: !!disabled }}
+          className={[
+            'flex-row items-center justify-between gap-2 px-3 border rounded-md bg-surface',
+            HEIGHT[size],
+            invalid ? 'border-destructive' : 'border-border',
+            disabled ? 'opacity-50' : '',
+          ].join(' ')}
+        >
+          <Text numberOfLines={1} className={['flex-1', TEXT[size], selected ? 'text-foreground' : 'text-textMuted'].join(' ')}>
+            {selected ? selected.label : placeholder}
+          </Text>
+          <Text className="text-xs text-textMuted" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            ▾
+          </Text>
+        </Pressable>
+        {error ? (
+          <Text className="text-[13px] text-destructive" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+
+        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+          <Pressable className="flex-1 bg-black/40 justify-end" onPress={() => setOpen(false)} accessibilityLabel="Close options" accessibilityRole="button">
+            <Pressable className="max-h-[70%] bg-surface rounded-t-2xl pt-2 pb-6" accessibilityViewIsModal onPress={() => {}}>
+              <View className="self-center w-9 h-1 rounded-full bg-border mb-2" />
+              {label ? <Text className="px-4 py-2 text-[13px] font-semibold text-textMuted">{label}</Text> : null}
+              <ScrollView accessibilityRole="menu">
+                {options.map((option) => {
+                  const on = option.value === value;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      disabled={option.disabled}
+                      onPress={() => choose(option)}
+                      accessibilityRole="menuitem"
+                      accessibilityLabel={option.label}
+                      accessibilityState=\{{ selected: on, disabled: !!option.disabled }}
+                      className={['flex-row items-center justify-between min-h-12 px-4', on ? 'bg-secondary' : '', option.disabled ? 'opacity-50' : ''].join(' ')}
+                    >
+                      <Text className="text-base text-foreground">{option.label}</Text>
+                      {on ? <Text className="text-base font-bold text-primary">✓</Text> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      </View>
+    );
+  },
+);
+
+Select.displayName = 'Select';

@@ -2,18 +2,18 @@
   "id": "ToggleGroup",
   "name": "ToggleGroup",
   "description": "Set of toggle buttons with single or multiple selection",
-  "platforms": [
-    "web"
-  ],
   "frameworks": [
     "react",
     "vue",
-    "angular"
+    "angular",
+    "react-native"
   ],
   "styleSystems": [
     "css",
     "tailwind",
-    "scss"
+    "scss",
+    "nativewind",
+    "stylesheet"
   ],
   "variants": [
     "default",

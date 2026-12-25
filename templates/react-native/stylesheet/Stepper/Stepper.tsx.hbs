@@ -1,0 +1,187 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { theme } from '{{themeImportPath}}';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+const INDICATOR: Record<string, number> = { sm: 28, md: 36, lg: 44 };
+const FONT: Record<string, number> = { sm: 12, md: 14, lg: 16 };
+
+const styles = StyleSheet.create({
+  rowRoot: { flexDirection: 'row', alignItems: 'flex-start' },
+  columnRoot: { flexDirection: 'column' },
+  hStep: { flex: 1, alignItems: 'center' },
+  hTrack: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  line: { flex: 1, height: 2, backgroundColor: theme.colorBorder },
+  lineDone: { backgroundColor: theme.colorPrimary },
+  lineHidden: { backgroundColor: 'transparent' },
+  hText: { alignItems: 'center', marginTop: 8, paddingHorizontal: 4 },
+  vStep: { flexDirection: 'row' },
+  vRail: { alignItems: 'center' },
+  vLine: { width: 2, flex: 1, minHeight: 20, backgroundColor: theme.colorBorder, marginVertical: 4 },
+  vText: { flex: 1, paddingLeft: 12, paddingTop: 6, paddingBottom: 16 },
+  indicator: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: theme.colorBorder },
+  indicatorCurrent: { borderColor: theme.colorPrimary },
+  indicatorDone: { borderColor: theme.colorPrimary, backgroundColor: theme.colorPrimary },
+  number: { fontWeight: '600', color: theme.colorTextMuted },
+  numberCurrent: { color: theme.colorText },
+  numberDone: { color: '#FFFFFF' },
+  label: { fontWeight: '500', color: theme.colorText },
+  labelUpcoming: { color: theme.colorTextMuted },
+  labelCurrent: { fontWeight: '700' },
+  description: { color: theme.colorTextMuted, marginTop: 2 },
+  center: { textAlign: 'center' },
+  disabled: { opacity: 0.45 },
+});
+
+export interface StepperProps {
+  steps: StepItem[];
+  /** Index of the current step (controlled). Leave undefined to let the stepper keep its own. */
+  current?: number;
+  defaultCurrent?: number;
+  /** Called when the user picks another step (only when `interactive`) */
+  onCurrentChange?: (index: number) => void;
+  orientation?: StepperOrientation;
+  size?: StepperSize;
+  /** Make steps pressable so completed ones can be revisited */
+  interactive?: boolean;
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  freeNavigation?: boolean;
+  /** Accessible name for the whole stepper */
+  label?: string;
+  /** Spoken after a completed step's label */
+  completedLabel?: string;
+  /** Spoken after the current step's label */
+  currentLabel?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const Stepper = React.forwardRef<React.ComponentRef<typeof View>, StepperProps>(
+  (
+    {
+      steps,
+      current,
+      defaultCurrent = 0,
+      onCurrentChange,
+      orientation = 'horizontal',
+      size = 'md',
+      interactive = false,
+      freeNavigation = false,
+      label = 'Progress',
+      completedLabel = 'completed',
+      currentLabel = 'current step',
+      style,
+    },
+    ref,
+  ) => {
+    const [inner, setInner] = useState(defaultCurrent);
+    const active = clampStep(current !== undefined ? current : inner, steps.length);
+    const dim = INDICATOR[size] ?? INDICATOR.md;
+    const font = FONT[size] ?? FONT.md;
+
+    const go = (index: number) => {
+      if (index === active || !canNavigate(steps, index, active, { freeNavigation })) return;
+      if (current === undefined) setInner(index);
+      onCurrentChange?.(index);
+    };
+
+    const renderIndicator = (index: number, status: string) => (
+      <View
+        style={[
+          styles.indicator,
+          { width: dim, height: dim, borderRadius: dim / 2 },
+          status === 'current' && styles.indicatorCurrent,
+          status === 'complete' && styles.indicatorDone,
+        ]}
+      >
+        <Text style={[styles.number, { fontSize: font }, status === 'current' && styles.numberCurrent, status === 'complete' && styles.numberDone]}>
+          {status === 'complete' ? '✓' : index + 1}
+        </Text>
+      </View>
+    );
+
+    return (
+      <View
+        ref={ref}
+        accessibilityRole="list"
+        accessibilityLabel={label}
+        style={[orientation === 'vertical' ? styles.columnRoot : styles.rowRoot, style]}
+      >
+        {steps.map((step, index) => {
+          const status = getStepStatus(index, active);
+          const isLast = index === steps.length - 1;
+          const navigable = interactive && status !== 'current' && canNavigate(steps, index, active, { freeNavigation });
+          const spoken = [
+            `${index + 1}`,
+            step.label,
+            step.description,
+            status === 'complete' ? completedLabel : status === 'current' ? currentLabel : undefined,
+          ]
+            .filter(Boolean)
+            .join(', ');
+
+          const text = (
+            <>
+              <Text style={[styles.label, { fontSize: font }, status === 'upcoming' && styles.labelUpcoming, status === 'current' && styles.labelCurrent, orientation === 'horizontal' && styles.center]}>
+                {step.label}
+              </Text>
+              {step.description ? (
+                <Text style={[styles.description, { fontSize: font - 2 }, orientation === 'horizontal' && styles.center]}>{step.description}</Text>
+              ) : null}
+            </>
+          );
+
+          const body =
+            orientation === 'horizontal' ? (
+              <View style={styles.hStep}>
+                <View style={styles.hTrack}>
+                  <View style={[styles.line, index === 0 && styles.lineHidden, status !== 'upcoming' && index !== 0 && styles.lineDone]} />
+                  {renderIndicator(index, status)}
+                  <View style={[styles.line, isLast && styles.lineHidden, status === 'complete' && !isLast && styles.lineDone]} />
+                </View>
+                <View style={styles.hText}>{text}</View>
+              </View>
+            ) : (
+              <View style={styles.vStep}>
+                <View style={styles.vRail}>
+                  {renderIndicator(index, status)}
+                  {!isLast && <View style={[styles.vLine, status === 'complete' && styles.lineDone]} />}
+                </View>
+                <View style={styles.vText}>{text}</View>
+              </View>
+            );
+
+          const wrap = [orientation === 'horizontal' ? { flex: 1 } : undefined, step.disabled && interactive ? styles.disabled : undefined];
+
+          return navigable ? (
+            <Pressable
+              key={step.value}
+              style={wrap}
+              onPress={() => go(index)}
+              accessibilityRole="button"
+              accessibilityLabel={spoken}
+              accessibilityState=\{{ disabled: !!step.disabled }}
+            >
+              {body}
+            </Pressable>
+          ) : (
+            <View
+              key={step.value}
+              style={wrap}
+              accessible
+              accessibilityLabel={spoken}
+              accessibilityState=\{{ selected: status === 'current', disabled: interactive && !!step.disabled }}
+            >
+              {body}
+            </View>
+          );
+        })}
+      </View>
+    );
+  },
+);
+
+Stepper.displayName = 'Stepper';

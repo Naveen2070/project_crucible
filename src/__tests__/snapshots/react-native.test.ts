@@ -24,6 +24,11 @@ const COMPONENTS = [
   'Tabs',
   'Dialog',
   'Form',
+  'Stepper',
+  'ToggleGroup',
+  'Select',
+  'Sheet',
+  'Toast',
 ];
 
 describe('React Native snapshots', () => {

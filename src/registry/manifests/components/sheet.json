@@ -2,18 +2,18 @@
   "id": "Sheet",
   "name": "Sheet",
   "description": "Modal side panel that slides in from any edge",
-  "platforms": [
-    "web"
-  ],
   "frameworks": [
     "react",
     "vue",
-    "angular"
+    "angular",
+    "react-native"
   ],
   "styleSystems": [
     "css",
     "tailwind",
-    "scss"
+    "scss",
+    "nativewind",
+    "stylesheet"
   ],
   "variants": [],
   "sizes": [

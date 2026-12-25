@@ -1,0 +1,13 @@
+// Crucible preview examples for {{name}} (React Native / nativewind).
+// ponytail: Storybook for React Native isn't wired up in this release — these are ready-to-spread
+// prop presets for manual/visual QA (e.g. `<Sheet {...{{name}}Previews.bottom} isOpen onClose={close} />`).
+import type { SheetProps } from './{{name}}';
+
+export const {{name}}Previews: Record<string, Omit<SheetProps, 'isOpen' | 'onClose'>> = {
+  bottom: { side: 'bottom', title: 'Filters', description: 'Narrow down the results.' },
+  top: { side: 'top', size: 'sm', title: 'Notifications' },
+  left: { side: 'left', title: 'Menu' },
+  right: { side: 'right', title: 'Settings', description: 'Account preferences.' },
+{{#each sizes}}  {{this}}Size: { side: 'bottom', size: '{{this}}', title: '{{capitalize this}} sheet' },
+{{/each}}
+};

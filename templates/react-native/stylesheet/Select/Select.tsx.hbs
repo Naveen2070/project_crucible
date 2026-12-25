@@ -1,0 +1,151 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable, Modal, ScrollView, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { theme } from '{{themeImportPath}}';
+
+export type SelectVariant = {{> shared/variant-types}};
+export type SelectSize = {{> shared/size-types}};
+
+const radius = Number.parseInt(theme.radiusMd, 10) || 8;
+
+const HEIGHTS: Record<string, number> = { sm: 36, md: 44, lg: 52 };
+const FONTS: Record<string, number> = { sm: 13, md: 14, lg: 16 };
+
+const styles = StyleSheet.create({
+  field: { gap: 6 },
+  label: { fontSize: 14, fontWeight: '500', color: theme.colorText },
+  trigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: theme.colorBorder,
+    borderRadius: radius,
+    backgroundColor: theme.colorSurface,
+  },
+  triggerError: { borderColor: theme.colorDestructive },
+  value: { flex: 1, color: theme.colorText },
+  placeholder: { flex: 1, color: theme.colorTextMuted },
+  chevron: { color: theme.colorTextMuted, fontSize: 12 },
+  error: { fontSize: 13, color: theme.colorDestructive },
+  disabled: { opacity: 0.5 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '70%',
+    backgroundColor: theme.colorSurface,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    paddingTop: 8,
+    paddingBottom: 24,
+  },
+  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colorBorder, marginBottom: 8 },
+  title: { paddingHorizontal: 16, paddingVertical: 8, fontSize: 13, fontWeight: '600', color: theme.colorTextMuted },
+  option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 16 },
+  optionOn: { backgroundColor: theme.colorSecondary },
+  optionText: { fontSize: 16, color: theme.colorText },
+  check: { fontSize: 16, color: theme.colorPrimary, fontWeight: '700' },
+});
+
+export interface SelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps {
+  options: SelectOption[];
+  /** Controlled value */
+  value?: string;
+  /** Initial value when uncontrolled */
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** Text shown while nothing is selected */
+  placeholder?: string;
+  /** Field label shown above the trigger; also the accessible name */
+  label?: string;
+  /** Error message; turns the field red and is read out with the label */
+  error?: string;
+  variant?: SelectVariant;
+  size?: SelectSize;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const Select = React.forwardRef<React.ComponentRef<typeof View>, SelectProps>(
+  (
+    { options, value: controlled, defaultValue, onValueChange, placeholder = 'Select…', label, error, variant = 'default', size = 'md', disabled, style },
+    ref,
+  ) => {
+    const [open, setOpen] = useState(false);
+    const [inner, setInner] = useState(defaultValue);
+    const value = controlled !== undefined ? controlled : inner;
+    const selected = options.find((o) => o.value === value);
+    const invalid = !!error || variant === 'error';
+
+    const choose = (option: SelectOption) => {
+      if (option.disabled) return;
+      if (controlled === undefined) setInner(option.value);
+      onValueChange?.(option.value);
+      setOpen(false);
+    };
+
+    return (
+      <View ref={ref} style={[styles.field, style]}>
+        {label ? <Text style={styles.label}>{label}</Text> : null}
+        <Pressable
+          disabled={disabled}
+          onPress={() => setOpen(true)}
+          accessibilityRole="combobox"
+          accessibilityLabel={label ?? placeholder}
+          accessibilityValue={selected ? { text: selected.label } : undefined}
+          accessibilityHint="Opens a list of options"
+          accessibilityState=\{{ expanded: open, disabled: !!disabled }}
+          style={[styles.trigger, { minHeight: HEIGHTS[size] ?? HEIGHTS.md }, invalid && styles.triggerError, disabled && styles.disabled]}
+        >
+          <Text numberOfLines={1} style={[selected ? styles.value : styles.placeholder, { fontSize: FONTS[size] ?? FONTS.md }]}>
+            {selected ? selected.label : placeholder}
+          </Text>
+          <Text style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            ▾
+          </Text>
+        </Pressable>
+        {error ? (
+          <Text style={styles.error} accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+
+        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+          <Pressable style={styles.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close options" accessibilityRole="button">
+            <Pressable style={styles.sheet} accessibilityViewIsModal onPress={() => {}}>
+              <View style={styles.grabber} />
+              {label ? <Text style={styles.title}>{label}</Text> : null}
+              <ScrollView accessibilityRole="menu">
+                {options.map((option) => {
+                  const on = option.value === value;
+                  return (
+                    <Pressable
+                      key={option.value}
+                      disabled={option.disabled}
+                      onPress={() => choose(option)}
+                      accessibilityRole="menuitem"
+                      accessibilityLabel={option.label}
+                      accessibilityState=\{{ selected: on, disabled: !!option.disabled }}
+                      style={[styles.option, on && styles.optionOn, option.disabled && styles.disabled]}
+                    >
+                      <Text style={styles.optionText}>{option.label}</Text>
+                      {on ? <Text style={styles.check}>✓</Text> : null}
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </Pressable>
+          </Pressable>
+        </Modal>
+      </View>
+    );
+  },
+);
+
+Select.displayName = 'Select';

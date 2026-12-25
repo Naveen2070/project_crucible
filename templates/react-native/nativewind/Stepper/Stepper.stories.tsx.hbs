@@ -1,0 +1,24 @@
+// Crucible preview examples for {{name}} (React Native / nativewind).
+// ponytail: Storybook for React Native isn't wired up in this release — these are ready-to-spread
+// prop presets for manual/visual QA (e.g. `<Stepper {...{{name}}Previews.checkout} />`).
+import type { StepperProps } from './{{name}}';
+
+const STEPS = [
+  { value: 'cart', label: 'Cart' },
+  { value: 'shipping', label: 'Shipping' },
+  { value: 'payment', label: 'Payment' },
+  { value: 'done', label: 'Done' },
+];
+
+export const {{name}}Previews: Record<string, StepperProps> = {
+  checkout: { steps: STEPS, defaultCurrent: 1 },
+  interactive: { steps: STEPS, defaultCurrent: 2, interactive: true },
+  freeNavigation: { steps: STEPS, defaultCurrent: 0, interactive: true, freeNavigation: true },
+  vertical: {
+    steps: STEPS.map((step) => ({ ...step, description: 'Short description' })),
+    defaultCurrent: 1,
+    orientation: 'vertical',
+  },
+{{#each sizes}}  {{this}}Size: { steps: STEPS, defaultCurrent: 1, size: '{{this}}' },
+{{/each}}
+};

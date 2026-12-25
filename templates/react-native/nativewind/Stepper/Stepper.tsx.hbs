@@ -1,0 +1,167 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+const INDICATOR: Record<string, string> = { sm: 'w-7 h-7 rounded-full', md: 'w-9 h-9 rounded-full', lg: 'w-11 h-11 rounded-full' };
+const TEXT: Record<string, string> = { sm: 'text-xs', md: 'text-sm', lg: 'text-base' };
+const DESC: Record<string, string> = { sm: 'text-[10px]', md: 'text-xs', lg: 'text-sm' };
+
+export interface StepperProps {
+  steps: StepItem[];
+  /** Index of the current step (controlled). Leave undefined to let the stepper keep its own. */
+  current?: number;
+  defaultCurrent?: number;
+  /** Called when the user picks another step (only when `interactive`) */
+  onCurrentChange?: (index: number) => void;
+  orientation?: StepperOrientation;
+  size?: StepperSize;
+  /** Make steps pressable so completed ones can be revisited */
+  interactive?: boolean;
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  freeNavigation?: boolean;
+  /** Accessible name for the whole stepper */
+  label?: string;
+  /** Spoken after a completed step's label */
+  completedLabel?: string;
+  /** Spoken after the current step's label */
+  currentLabel?: string;
+  className?: string;
+}
+
+export const Stepper = React.forwardRef<React.ComponentRef<typeof View>, StepperProps>(
+  (
+    {
+      steps,
+      current,
+      defaultCurrent = 0,
+      onCurrentChange,
+      orientation = 'horizontal',
+      size = 'md',
+      interactive = false,
+      freeNavigation = false,
+      label = 'Progress',
+      completedLabel = 'completed',
+      currentLabel = 'current step',
+      className,
+    },
+    ref,
+  ) => {
+    const [inner, setInner] = useState(defaultCurrent);
+    const active = clampStep(current !== undefined ? current : inner, steps.length);
+    const horizontal = orientation === 'horizontal';
+
+    const go = (index: number) => {
+      if (index === active || !canNavigate(steps, index, active, { freeNavigation })) return;
+      if (current === undefined) setInner(index);
+      onCurrentChange?.(index);
+    };
+
+    const indicator = (index: number, status: string) => (
+      <View
+        className={[
+          'items-center justify-center border-2',
+          INDICATOR[size],
+          status === 'complete' ? 'bg-primary border-primary' : status === 'current' ? 'border-primary' : 'border-border',
+        ].join(' ')}
+      >
+        <Text
+          className={[
+            'font-semibold',
+            TEXT[size],
+            status === 'complete' ? 'text-primary-foreground' : status === 'current' ? 'text-foreground' : 'text-textMuted',
+          ].join(' ')}
+        >
+          {status === 'complete' ? '✓' : index + 1}
+        </Text>
+      </View>
+    );
+
+    return (
+      <View
+        ref={ref}
+        accessibilityRole="list"
+        accessibilityLabel={label}
+        className={[horizontal ? 'flex-row items-start' : 'flex-col', className].filter(Boolean).join(' ')}
+      >
+        {steps.map((step, index) => {
+          const status = getStepStatus(index, active);
+          const isLast = index === steps.length - 1;
+          const navigable = interactive && status !== 'current' && canNavigate(steps, index, active, { freeNavigation });
+          const spoken = [
+            `${index + 1}`,
+            step.label,
+            step.description,
+            status === 'complete' ? completedLabel : status === 'current' ? currentLabel : undefined,
+          ]
+            .filter(Boolean)
+            .join(', ');
+
+          const labelCls = [
+            TEXT[size],
+            horizontal ? 'text-center' : '',
+            status === 'upcoming' ? 'text-textMuted font-medium' : status === 'current' ? 'text-foreground font-bold' : 'text-foreground font-medium',
+          ].join(' ');
+
+          const text = (
+            <>
+              <Text className={labelCls}>{step.label}</Text>
+              {step.description ? (
+                <Text className={['text-textMuted mt-0.5', DESC[size], horizontal ? 'text-center' : ''].join(' ')}>{step.description}</Text>
+              ) : null}
+            </>
+          );
+
+          const body = horizontal ? (
+            <View className="flex-1 items-center">
+              <View className="flex-row items-center self-stretch">
+                <View className={['flex-1 h-0.5', index === 0 ? 'bg-transparent' : status !== 'upcoming' ? 'bg-primary' : 'bg-border'].join(' ')} />
+                {indicator(index, status)}
+                <View className={['flex-1 h-0.5', isLast ? 'bg-transparent' : status === 'complete' ? 'bg-primary' : 'bg-border'].join(' ')} />
+              </View>
+              <View className="items-center mt-2 px-1">{text}</View>
+            </View>
+          ) : (
+            <View className="flex-row">
+              <View className="items-center">
+                {indicator(index, status)}
+                {!isLast && <View className={['w-0.5 flex-1 min-h-5 my-1', status === 'complete' ? 'bg-primary' : 'bg-border'].join(' ')} />}
+              </View>
+              <View className="flex-1 pl-3 pt-1.5 pb-4">{text}</View>
+            </View>
+          );
+
+          const wrap = [horizontal ? 'flex-1' : '', step.disabled && interactive ? 'opacity-45' : ''].filter(Boolean).join(' ');
+
+          return navigable ? (
+            <Pressable
+              key={step.value}
+              className={wrap}
+              onPress={() => go(index)}
+              accessibilityRole="button"
+              accessibilityLabel={spoken}
+              accessibilityState=\{{ disabled: !!step.disabled }}
+            >
+              {body}
+            </Pressable>
+          ) : (
+            <View
+              key={step.value}
+              className={wrap}
+              accessible
+              accessibilityLabel={spoken}
+              accessibilityState=\{{ selected: status === 'current', disabled: interactive && !!step.disabled }}
+            >
+              {body}
+            </View>
+          );
+        })}
+      </View>
+    );
+  },
+);
+
+Stepper.displayName = 'Stepper';

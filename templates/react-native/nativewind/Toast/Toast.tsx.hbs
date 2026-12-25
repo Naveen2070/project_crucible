@@ -1,0 +1,158 @@
+import React, { useEffect, useRef, useSyncExternalStore } from 'react';
+import { View, Text, Pressable, Animated, AccessibilityInfo, Platform } from 'react-native';
+
+export type ToastVariant = 'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
+export type ToastPosition = 'top' | 'bottom';
+
+const ACCENT: Record<ToastVariant, string> = {
+  default: 'border-l-border',
+  success: 'border-l-success',
+  error: 'border-l-destructive',
+  warning: 'border-l-[#F59E0B]',
+  info: 'border-l-primary',
+  loading: 'border-l-textMuted',
+};
+
+const HOST_TOP = Platform.OS === 'ios' ? 'pt-14' : 'pt-10';
+const HOST_BOTTOM = Platform.OS === 'ios' ? 'pb-10' : 'pb-6';
+
+export interface ToastAction {
+  label: string;
+  onPress: () => void;
+}
+
+export interface ToastOptions {
+  id?: string | number;
+  description?: string;
+  variant?: ToastVariant;
+  /** ms before it closes itself. 0 keeps it until dismissed. Default 4000 (loading toasts stay) */
+  duration?: number;
+  action?: ToastAction;
+  onDismiss?: (id: string | number) => void;
+}
+
+interface ToastData extends Required<Pick<ToastOptions, 'variant'>>, Omit<ToastOptions, 'variant'> {
+  id: string | number;
+  message: string;
+}
+
+// ponytail: a tiny module-level store so `toast()` works from anywhere (no provider to wrap the app in).
+let items: ToastData[] = [];
+let counter = 0;
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+const getSnapshot = () => items;
+
+function show(message: string, options: ToastOptions = {}, variant: ToastVariant = 'default') {
+  const id = options.id ?? `toast-${++counter}`;
+  const data: ToastData = { ...options, id, message, variant: options.variant ?? variant };
+  items = items.some((t) => t.id === id) ? items.map((t) => (t.id === id ? data : t)) : [...items, data];
+  emit();
+  return id;
+}
+
+function dismiss(id?: string | number) {
+  const gone = id === undefined ? items : items.filter((t) => t.id === id);
+  items = id === undefined ? [] : items.filter((t) => t.id !== id);
+  gone.forEach((t) => t.onDismiss?.(t.id));
+  emit();
+}
+
+export const toast = Object.assign((message: string, options?: ToastOptions) => show(message, options), {
+  success: (message: string, options?: ToastOptions) => show(message, options, 'success'),
+  error: (message: string, options?: ToastOptions) => show(message, options, 'error'),
+  warning: (message: string, options?: ToastOptions) => show(message, options, 'warning'),
+  info: (message: string, options?: ToastOptions) => show(message, options, 'info'),
+  loading: (message: string, options?: ToastOptions) => show(message, options, 'loading'),
+  dismiss,
+});
+
+const ToastItem = ({ data, defaultDuration, closeButton }: { data: ToastData; defaultDuration: number; closeButton: boolean }) => {
+  const appear = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (!cancelled) Animated.timing(appear, { toValue: 1, duration: reduce ? 0 : 200, useNativeDriver: true }).start();
+      });
+    AccessibilityInfo.announceForAccessibility(data.description ? `${data.message}. ${data.description}` : data.message);
+    return () => {
+      cancelled = true;
+    };
+  }, [appear, data.message, data.description]);
+
+  const duration = data.duration ?? (data.variant === 'loading' ? 0 : defaultDuration);
+  useEffect(() => {
+    if (!duration) return;
+    const timer = setTimeout(() => dismiss(data.id), duration);
+    return () => clearTimeout(timer);
+  }, [data, duration]);
+
+  return (
+    <Animated.View
+      accessibilityRole={data.variant === 'error' ? 'alert' : undefined}
+      accessibilityLiveRegion={data.variant === 'error' ? 'assertive' : 'polite'}
+      className={['flex-row items-start gap-3 p-3.5 rounded-md border border-l-4 border-border bg-surface shadow-lg', ACCENT[data.variant]].join(' ')}
+      style=\{{ opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}
+    >
+      <View className="flex-1 gap-0.5">
+        <Text className="text-sm font-semibold text-foreground">{data.message}</Text>
+        {data.description ? <Text className="text-[13px] text-textMuted">{data.description}</Text> : null}
+      </View>
+      {data.action ? (
+        <Pressable
+          className="self-center px-2.5 py-1.5 rounded-md bg-secondary"
+          accessibilityRole="button"
+          accessibilityLabel={data.action.label}
+          onPress={() => {
+            data.action?.onPress();
+            dismiss(data.id);
+          }}
+        >
+          <Text className="text-[13px] font-semibold text-foreground">{data.action.label}</Text>
+        </Pressable>
+      ) : null}
+      {closeButton ? (
+        <Pressable className="p-1 -mr-1" accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => dismiss(data.id)}>
+          <Text className="text-base text-textMuted">✕</Text>
+        </Pressable>
+      ) : null}
+    </Animated.View>
+  );
+};
+
+export interface ToasterProps {
+  position?: ToastPosition;
+  /** Default ms before toasts close themselves */
+  duration?: number;
+  /** Most toasts shown at once (oldest are dropped) */
+  maxToasts?: number;
+  /** Show a dismiss button on every toast */
+  closeButton?: boolean;
+}
+
+/** Render once near the root of the app, after your screens, so toasts sit on top. */
+export const Toaster = ({ position = 'bottom', duration = 4000, maxToasts = 3, closeButton = false }: ToasterProps) => {
+  const all = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const visible = all.slice(-maxToasts);
+  if (visible.length === 0) return null;
+  return (
+    <View pointerEvents="box-none" className={['absolute inset-0 px-4 gap-2', position === 'top' ? `justify-start ${HOST_TOP}` : `justify-end ${HOST_BOTTOM}`].join(' ')}>
+      {visible.map((t) => (
+        <ToastItem key={t.id} data={t} defaultDuration={duration} closeButton={closeButton} />
+      ))}
+    </View>
+  );
+};
+
+Toaster.displayName = 'Toaster';
+
+export default Toaster;

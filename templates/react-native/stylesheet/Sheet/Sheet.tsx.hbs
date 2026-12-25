@@ -1,0 +1,142 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  Pressable,
+  Modal,
+  Animated,
+  AccessibilityInfo,
+  Dimensions,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import { theme } from '{{themeImportPath}}';
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+const SIZE_FRACTION: Record<string, number> = { sm: 0.35, md: 0.5, lg: 0.8 };
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.45)' },
+  panel: { position: 'absolute', backgroundColor: theme.colorSurface, padding: 16, gap: 4 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
+  grabber: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: theme.colorBorder, marginBottom: 12 },
+  title: { fontSize: 18, fontWeight: '700', color: theme.colorText },
+  description: { fontSize: 14, color: theme.colorTextMuted, marginTop: 2 },
+  close: { padding: 8, marginTop: -4, marginRight: -8 },
+  closeGlyph: { fontSize: 18, color: theme.colorTextMuted },
+});
+
+export interface SheetProps {
+  /** Whether the sheet is shown */
+  isOpen: boolean;
+  /** Called when the backdrop, close button or hardware back asks to dismiss */
+  onClose: () => void;
+  /** Edge the sheet slides in from (bottom suits phones) */
+  side?: SheetSide;
+  size?: SheetSize;
+  title?: string;
+  description?: string;
+  /** Accessible name for the close button */
+  closeLabel?: string;
+  children?: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const Sheet = ({
+  isOpen,
+  onClose,
+  side = 'bottom',
+  size = 'md',
+  title,
+  description,
+  closeLabel = 'Close',
+  children,
+  style,
+}: SheetProps) => {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted] = useState(isOpen);
+  const { width, height } = Dimensions.get('window');
+  const horizontal = side === 'left' || side === 'right';
+  const extent = (horizontal ? width : height) * (SIZE_FRACTION[size] ?? SIZE_FRACTION.md);
+  const panelSize = horizontal ? Math.min(Math.max(extent, 280), width) : extent;
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
+      if (cancelled) return;
+      Animated.timing(progress, { toValue: isOpen ? 1 : 0, duration: reduce ? 0 : 240, useNativeDriver: true }).start(
+        ({ finished }) => {
+          if (finished && !isOpen) setMounted(false);
+        },
+      );
+    };
+    if (isOpen) setMounted(true);
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, progress]);
+
+  useEffect(() => {
+    if (isOpen && title) AccessibilityInfo.announceForAccessibility(title);
+  }, [isOpen, title]);
+
+  const travel = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [side === 'left' || side === 'top' ? -panelSize : panelSize, 0],
+  });
+
+  const edge: ViewStyle =
+    side === 'bottom'
+      ? { left: 0, right: 0, bottom: 0, height: panelSize, borderTopLeftRadius: 16, borderTopRightRadius: 16 }
+      : side === 'top'
+        ? { left: 0, right: 0, top: 0, height: panelSize, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }
+        : side === 'left'
+          ? { top: 0, bottom: 0, left: 0, width: panelSize }
+          : { top: 0, bottom: 0, right: 0, width: panelSize };
+
+  return (
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.root}>
+        <Animated.View style={[styles.backdrop, { opacity: progress }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          accessibilityLabel={title}
+          style={[
+            styles.panel,
+            edge,
+            { transform: [horizontal ? { translateX: travel } : { translateY: travel }] },
+            style,
+          ]}
+        >
+          {side === 'bottom' ? <View style={styles.grabber} /> : null}
+          {title || description ? (
+            <View style={styles.header}>
+              <View style=\{{ flex: 1 }}>
+                {title ? (
+                  <Text style={styles.title} accessibilityRole="header">
+                    {title}
+                  </Text>
+                ) : null}
+                {description ? <Text style={styles.description}>{description}</Text> : null}
+              </View>
+              <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel={closeLabel}>
+                <Text style={styles.closeGlyph}>✕</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {children}
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+};
+
+Sheet.displayName = 'Sheet';

@@ -1,0 +1,14 @@
+// Crucible preview examples for {{name}} (React Native / nativewind).
+// ponytail: Storybook for React Native isn't wired up in this release — render `<Toaster />` once near
+// the root, then call these from a button handler (e.g. `toast.success('Saved')`).
+import { toast } from './{{name}}';
+
+export const {{name}}Previews: Record<string, () => string | number> = {
+  default: () => toast('Event created', { description: 'Monday at 9:00 AM' }),
+  success: () => toast.success('Profile saved'),
+  error: () => toast.error('Could not connect', { description: 'Check your network and try again.' }),
+  warning: () => toast.warning('Battery low'),
+  info: () => toast.info('New version available'),
+  loading: () => toast.loading('Uploading…'),
+  withAction: () => toast('Message archived', { action: { label: 'Undo', onPress: () => {} } }),
+};

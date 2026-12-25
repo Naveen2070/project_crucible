@@ -128,7 +128,7 @@ export const RadioGroupItem = ({
       {(label || description) && (
         <View className="flex-col">
           {label && <Text className={['leading-snug text-foreground', LABEL_CLASSES[size]].filter(Boolean).join(' ')}>{label}</Text>}
-          {description && <Text className="text-xs leading-snug text-text-muted">{description}</Text>}
+          {description && <Text className="text-xs leading-snug text-textMuted">{description}</Text>}
         </View>
       )}
     </Pressable>
@@ -197,7 +197,7 @@ export const RadioGroup = ({
             {(item.label || item.description) && (
               <View className="flex-col">
                 {item.label && <Text className={['leading-snug text-foreground', LABEL_CLASSES[size]].filter(Boolean).join(' ')}>{item.label}</Text>}
-                {item.description && <Text className="text-xs leading-snug text-text-muted">{item.description}</Text>}
+                {item.description && <Text className="text-xs leading-snug text-textMuted">{item.description}</Text>}
               </View>
             )}
           </Pressable>

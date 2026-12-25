@@ -123,7 +123,7 @@ export const InputField = React.forwardRef<React.ComponentRef<typeof TextInput>,
             accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
             accessibilityState={toggleSelectedState}
           >
-            <Text className="text-sm text-text-muted">{showPassword ? 'Hide' : 'Show'}</Text>
+            <Text className="text-sm text-textMuted">{showPassword ? 'Hide' : 'Show'}</Text>
           </Pressable>
         )}
       </View>
@@ -138,7 +138,7 @@ export const InputError = ({ children, className }: { children: React.ReactNode;
 );
 
 export const InputHint = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <Text className={['text-xs text-text-muted', className].filter(Boolean).join(' ')}>
+  <Text className={['text-xs text-textMuted', className].filter(Boolean).join(' ')}>
     {children}
   </Text>
 );
@@ -200,11 +200,11 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Inpu
               accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               accessibilityState={toggleSelectedState}
             >
-              <Text className="text-sm text-text-muted">{showPassword ? 'Hide' : 'Show'}</Text>
+              <Text className="text-sm text-textMuted">{showPassword ? 'Hide' : 'Show'}</Text>
             </Pressable>
           )}
         </View>
-        {hint && !error && <Text className="text-xs text-text-muted">{hint}</Text>}
+        {hint && !error && <Text className="text-xs text-textMuted">{hint}</Text>}
         {error && <Text className="text-xs text-destructive" accessibilityRole="alert">{error}</Text>}
       </View>
     );

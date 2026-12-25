@@ -220,6 +220,11 @@ async function runE2E() {
     'Tabs',
     'Dialog',
     'Form',
+    'Stepper',
+    'ToggleGroup',
+    'Select',
+    'Sheet',
+    'Toast',
   ];
   const RN_STYLES = ['nativewind', 'stylesheet'] as const;
   // `OUT` is 'src/components' (2 segments); a component lives one level deeper, so the default

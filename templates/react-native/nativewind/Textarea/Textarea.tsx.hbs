@@ -64,7 +64,7 @@ export const Textarea = React.forwardRef<React.ComponentRef<typeof TextInput>, T
           accessibilityState={editable === false ? DISABLED_STATE : undefined}
           {...props}
         />
-        {hint && !error && <Text className="text-xs text-text-muted">{hint}</Text>}
+        {hint && !error && <Text className="text-xs text-textMuted">{hint}</Text>}
         {error && <Text className="text-xs text-destructive" accessibilityRole="alert">{error}</Text>}
       </View>
     );

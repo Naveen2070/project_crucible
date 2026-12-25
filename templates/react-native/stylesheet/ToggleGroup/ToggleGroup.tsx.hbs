@@ -1,0 +1,122 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { theme } from '{{themeImportPath}}';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+const radius = Number.parseInt(theme.radiusMd, 10) || 8;
+
+const styles = StyleSheet.create({
+  root: { flexDirection: 'row', alignSelf: 'flex-start', flexWrap: 'wrap', gap: 2 },
+  item: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 6,
+    borderRadius: radius,
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  itemOutline: { borderColor: theme.colorBorder },
+  itemOn: { backgroundColor: theme.colorSecondary },
+  itemOnOutline: { borderColor: theme.colorPrimary },
+  text: { color: theme.colorText, fontWeight: '500' },
+  textOn: { color: theme.colorText, fontWeight: '700' },
+  disabled: { opacity: 0.45 },
+});
+
+const SIZES: Record<string, { minHeight: number; paddingHorizontal: number; fontSize: number }> = {
+  sm: { minHeight: 36, paddingHorizontal: 10, fontSize: 13 },
+  md: { minHeight: 44, paddingHorizontal: 14, fontSize: 14 },
+  lg: { minHeight: 52, paddingHorizontal: 18, fontSize: 16 },
+};
+
+export interface ToggleGroupOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  /** Spoken instead of `label` (useful for icon-only items) */
+  accessibilityLabel?: string;
+}
+
+interface BaseProps {
+  options: ToggleGroupOption[];
+  variant?: ToggleGroupVariant;
+  size?: ToggleGroupSize;
+  disabled?: boolean;
+  /** Accessible name for the group */
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export type ToggleGroupProps = BaseProps &
+  (
+    | { type?: 'single'; value?: string; defaultValue?: string; onValueChange?: (value: string) => void }
+    | { type: 'multiple'; value?: string[]; defaultValue?: string[]; onValueChange?: (value: string[]) => void }
+  );
+
+export const ToggleGroup = React.forwardRef<React.ComponentRef<typeof View>, ToggleGroupProps>((props, ref) => {
+  const { options, variant = 'default', size = 'md', disabled, label, style } = props;
+  const multiple = props.type === 'multiple';
+
+  const [inner, setInner] = useState<string[]>(() => {
+    const initial = props.defaultValue;
+    return Array.isArray(initial) ? initial : initial ? [initial] : [];
+  });
+  const controlled = props.value;
+  const selected: string[] = controlled !== undefined ? (Array.isArray(controlled) ? controlled : controlled ? [controlled] : []) : inner;
+
+  const press = (item: string) => {
+    const next = multiple
+      ? selected.includes(item)
+        ? selected.filter((v) => v !== item)
+        : [...selected, item]
+      : selected[0] === item
+        ? []
+        : [item];
+    if (controlled === undefined) setInner(next);
+    if (props.type === 'multiple') props.onValueChange?.(next);
+    else (props as { onValueChange?: (value: string) => void }).onValueChange?.(next[0] ?? '');
+  };
+
+  const dims = SIZES[size] ?? SIZES.md;
+
+  return (
+    <View
+      ref={ref}
+      accessibilityRole={multiple ? 'toolbar' : 'radiogroup'}
+      accessibilityLabel={label}
+      style={[styles.root, variant === 'outline' && { gap: 6 }, style]}
+    >
+      {options.map((option) => {
+        const on = selected.includes(option.value);
+        const off = !!disabled || !!option.disabled;
+        return (
+          <Pressable
+            key={option.value}
+            disabled={off}
+            onPress={() => press(option.value)}
+            accessibilityRole={multiple ? 'togglebutton' : 'radio'}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            accessibilityState={multiple ? { selected: on, disabled: off } : { checked: on, disabled: off }}
+            style={({ pressed }) => [
+              styles.item,
+              { minHeight: dims.minHeight, paddingHorizontal: dims.paddingHorizontal },
+              variant === 'outline' && styles.itemOutline,
+              on && styles.itemOn,
+              on && variant === 'outline' && styles.itemOnOutline,
+              pressed && { opacity: 0.8 },
+              off && styles.disabled,
+            ]}
+          >
+            <Text style={[on ? styles.textOn : styles.text, { fontSize: dims.fontSize }]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+});
+
+ToggleGroup.displayName = 'ToggleGroup';

@@ -60,7 +60,7 @@ export const CardTitle = ({ children, className }: { children: React.ReactNode; 
 );
 
 export const CardDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <Text className={['text-sm text-text-muted', className].filter(Boolean).join(' ')}>{children}</Text>
+  <Text className={['text-sm text-textMuted', className].filter(Boolean).join(' ')}>{children}</Text>
 );
 
 export const CardAction = ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -112,7 +112,7 @@ export const Card = ({ variant = 'default', size = 'md', title, children, onPres
   const content = (
     <>
       {title && <Text className="font-bold text-lg mb-2 text-foreground">{title}</Text>}
-      {typeof children === 'string' ? <Text className="text-text-muted">{children}</Text> : children}
+      {typeof children === 'string' ? <Text className="text-textMuted">{children}</Text> : children}
     </>
   );
 

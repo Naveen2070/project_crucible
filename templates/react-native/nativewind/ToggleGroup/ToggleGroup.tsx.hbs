@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { View, Text, Pressable } from 'react-native';
+
+export type ToggleGroupVariant = {{> shared/variant-types}};
+export type ToggleGroupSize = {{> shared/size-types}};
+
+const ITEM_SIZE: Record<string, string> = {
+  sm: 'min-h-9 px-2.5',
+  md: 'min-h-11 px-3.5',
+  lg: 'min-h-[52px] px-[18px]',
+};
+const TEXT_SIZE: Record<string, string> = { sm: 'text-[13px]', md: 'text-sm', lg: 'text-base' };
+
+export interface ToggleGroupOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+  /** Spoken instead of `label` (useful for icon-only items) */
+  accessibilityLabel?: string;
+}
+
+interface BaseProps {
+  options: ToggleGroupOption[];
+  variant?: ToggleGroupVariant;
+  size?: ToggleGroupSize;
+  disabled?: boolean;
+  /** Accessible name for the group */
+  label?: string;
+  className?: string;
+}
+
+export type ToggleGroupProps = BaseProps &
+  (
+    | { type?: 'single'; value?: string; defaultValue?: string; onValueChange?: (value: string) => void }
+    | { type: 'multiple'; value?: string[]; defaultValue?: string[]; onValueChange?: (value: string[]) => void }
+  );
+
+export const ToggleGroup = React.forwardRef<React.ComponentRef<typeof View>, ToggleGroupProps>((props, ref) => {
+  const { options, variant = 'default', size = 'md', disabled, label, className } = props;
+  const multiple = props.type === 'multiple';
+
+  const [inner, setInner] = useState<string[]>(() => {
+    const initial = props.defaultValue;
+    return Array.isArray(initial) ? initial : initial ? [initial] : [];
+  });
+  const controlled = props.value;
+  const selected: string[] = controlled !== undefined ? (Array.isArray(controlled) ? controlled : controlled ? [controlled] : []) : inner;
+
+  const press = (item: string) => {
+    const next = multiple
+      ? selected.includes(item)
+        ? selected.filter((v) => v !== item)
+        : [...selected, item]
+      : selected[0] === item
+        ? []
+        : [item];
+    if (controlled === undefined) setInner(next);
+    if (props.type === 'multiple') props.onValueChange?.(next);
+    else (props as { onValueChange?: (value: string) => void }).onValueChange?.(next[0] ?? '');
+  };
+
+  return (
+    <View
+      ref={ref}
+      accessibilityRole={multiple ? 'toolbar' : 'radiogroup'}
+      accessibilityLabel={label}
+      className={['flex-row flex-wrap self-start', variant === 'outline' ? 'gap-1.5' : 'gap-0.5', className].filter(Boolean).join(' ')}
+    >
+      {options.map((option) => {
+        const on = selected.includes(option.value);
+        const off = !!disabled || !!option.disabled;
+        return (
+          <Pressable
+            key={option.value}
+            disabled={off}
+            onPress={() => press(option.value)}
+            accessibilityRole={multiple ? 'togglebutton' : 'radio'}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            accessibilityState={multiple ? { selected: on, disabled: off } : { checked: on, disabled: off }}
+            className={[
+              'flex-row items-center justify-center gap-1.5 rounded-md border active:opacity-80',
+              ITEM_SIZE[size],
+              variant === 'outline' ? (on ? 'border-primary' : 'border-border') : 'border-transparent',
+              on ? 'bg-secondary' : 'bg-transparent',
+              off ? 'opacity-45' : '',
+            ].join(' ')}
+          >
+            <Text className={['text-foreground', TEXT_SIZE[size], on ? 'font-bold' : 'font-medium'].join(' ')}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+});
+
+ToggleGroup.displayName = 'ToggleGroup';

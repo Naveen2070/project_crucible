@@ -1,0 +1,124 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  Pressable,
+  Modal,
+  Animated,
+  AccessibilityInfo,
+  Dimensions,
+  type ViewStyle,
+} from 'react-native';
+
+export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
+export type SheetSize = {{> shared/size-types}};
+
+const SIZE_FRACTION: Record<string, number> = { sm: 0.35, md: 0.5, lg: 0.8 };
+
+
+export interface SheetProps {
+  /** Whether the sheet is shown */
+  isOpen: boolean;
+  /** Called when the backdrop, close button or hardware back asks to dismiss */
+  onClose: () => void;
+  /** Edge the sheet slides in from (bottom suits phones) */
+  side?: SheetSide;
+  size?: SheetSize;
+  title?: string;
+  description?: string;
+  /** Accessible name for the close button */
+  closeLabel?: string;
+  children?: React.ReactNode;
+  className?: string;
+}
+
+export const Sheet = ({
+  isOpen,
+  onClose,
+  side = 'bottom',
+  size = 'md',
+  title,
+  description,
+  closeLabel = 'Close',
+  children,
+  className,
+}: SheetProps) => {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [mounted, setMounted] = useState(isOpen);
+  const { width, height } = Dimensions.get('window');
+  const horizontal = side === 'left' || side === 'right';
+  const extent = (horizontal ? width : height) * (SIZE_FRACTION[size] ?? SIZE_FRACTION.md);
+  const panelSize = horizontal ? Math.min(Math.max(extent, 280), width) : extent;
+
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      const reduce = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
+      if (cancelled) return;
+      Animated.timing(progress, { toValue: isOpen ? 1 : 0, duration: reduce ? 0 : 240, useNativeDriver: true }).start(
+        ({ finished }) => {
+          if (finished && !isOpen) setMounted(false);
+        },
+      );
+    };
+    if (isOpen) setMounted(true);
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, progress]);
+
+  useEffect(() => {
+    if (isOpen && title) AccessibilityInfo.announceForAccessibility(title);
+  }, [isOpen, title]);
+
+  const travel = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [side === 'left' || side === 'top' ? -panelSize : panelSize, 0],
+  });
+
+  const edge: ViewStyle =
+    side === 'bottom'
+      ? { left: 0, right: 0, bottom: 0, height: panelSize, borderTopLeftRadius: 16, borderTopRightRadius: 16 }
+      : side === 'top'
+        ? { left: 0, right: 0, top: 0, height: panelSize, borderBottomLeftRadius: 16, borderBottomRightRadius: 16 }
+        : side === 'left'
+          ? { top: 0, bottom: 0, left: 0, width: panelSize }
+          : { top: 0, bottom: 0, right: 0, width: panelSize };
+
+  return (
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View className="flex-1">
+        <Animated.View className="absolute inset-0 bg-black/45" style=\{{ opacity: progress }}>
+          <Pressable className="absolute inset-0" onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
+        </Animated.View>
+        <Animated.View
+          accessibilityViewIsModal
+          accessibilityLabel={title}
+          className={['absolute bg-surface p-4 gap-1', className].filter(Boolean).join(' ')}
+          style={[edge, { transform: [horizontal ? { translateX: travel } : { translateY: travel }] }]}
+        >
+          {side === 'bottom' ? <View className="self-center w-9 h-1 rounded-full bg-border mb-3" /> : null}
+          {title || description ? (
+            <View className="flex-row items-start justify-between gap-3 mb-2">
+              <View className="flex-1">
+                {title ? (
+                  <Text className="text-lg font-bold text-foreground" accessibilityRole="header">
+                    {title}
+                  </Text>
+                ) : null}
+                {description ? <Text className="text-sm text-textMuted mt-0.5">{description}</Text> : null}
+              </View>
+              <Pressable onPress={onClose} className="p-2 -mt-1 -mr-2" accessibilityRole="button" accessibilityLabel={closeLabel}>
+                <Text className="text-lg text-textMuted">✕</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {children}
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+};
+
+Sheet.displayName = 'Sheet';

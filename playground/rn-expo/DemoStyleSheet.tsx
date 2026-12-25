@@ -22,9 +22,16 @@ import { Accordion as SsAccordion } from './components/stylesheet/Accordion/Acco
 import { Tabs as SsTabs } from './components/stylesheet/Tabs/Tabs';
 import { Dialog as SsDialog } from './components/stylesheet/Dialog/Dialog';
 import { Form as SsForm } from './components/stylesheet/Form/Form';
+import { Stepper as SsStepper } from './components/stylesheet/Stepper/Stepper';
+import { ToggleGroup as SsToggleGroup } from './components/stylesheet/ToggleGroup/ToggleGroup';
+import { Select as SsSelect } from './components/stylesheet/Select/Select';
+import { Sheet as SsSheet } from './components/stylesheet/Sheet/Sheet';
+import { toast as ssToast } from './components/stylesheet/Toast/Toast';
 
 export function DemoStyleSheet({ dark }: { dark: boolean }) {
   const [dialogOpen, setDialogOpen] = React.useState(false);
+  const [sheetOpen, setSheetOpen] = React.useState(false);
+  const [fruit, setFruit] = React.useState<string | undefined>();
 
   return (
     <View>
@@ -136,6 +143,45 @@ export function DemoStyleSheet({ dark }: { dark: boolean }) {
         </View>
         <SsSkeleton width={220} height={16} />
         <SsSeparator />
+      </Section>
+      <Section title="Stepper · ToggleGroup · Select" dark={dark}>
+        <SsStepper
+          defaultCurrent={1}
+          interactive
+          steps={[
+            { value: 'cart', label: 'Cart' },
+            { value: 'ship', label: 'Shipping' },
+            { value: 'pay', label: 'Payment' },
+          ]}
+        />
+        <SsToggleGroup
+          label="Text alignment"
+          defaultValue="center"
+          options={[
+            { value: 'left', label: 'Left' },
+            { value: 'center', label: 'Center' },
+            { value: 'right', label: 'Right' },
+          ]}
+        />
+        <SsSelect
+          label="Fruit"
+          placeholder="Pick a fruit"
+          value={fruit}
+          onValueChange={setFruit}
+          options={[
+            { value: 'apple', label: 'Apple' },
+            { value: 'banana', label: 'Banana' },
+            { value: 'cherry', label: 'Cherry' },
+          ]}
+        />
+      </Section>
+
+      <Section title="Sheet · Toast" dark={dark}>
+        <SsButton variant="outline" onPress={() => setSheetOpen(true)}><Text>Open sheet</Text></SsButton>
+        <SsButton variant="secondary" onPress={() => ssToast.success('Saved', { description: 'Your changes are stored.' })}><Text>Show toast</Text></SsButton>
+        <SsSheet isOpen={sheetOpen} onClose={() => setSheetOpen(false)} title="Filters" description="Narrow down the results.">
+          <Text>Sheet content goes here.</Text>
+        </SsSheet>
       </Section>
     </View>
   );

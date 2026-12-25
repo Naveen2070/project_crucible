@@ -25,7 +25,13 @@ const PROPS: Record<string, Record<string, unknown>> = {
   Switch: { defaultChecked: true },
   Checkbox: { label: 'Accept terms' },
   Textarea: { placeholder: 'Notes' },
+  Stepper: { steps: [{ value: 'a', label: 'Cart' }, { value: 'b', label: 'Pay' }], defaultCurrent: 1 },
+  ToggleGroup: { options: [{ value: 'a', label: 'Left' }, { value: 'b', label: 'Right' }], label: 'Align' },
+  Select: { options: [{ value: 'a', label: 'Apple' }, { value: 'b', label: 'Banana' }], label: 'Fruit' },
+  Sheet: { isOpen: true, onClose: () => {}, title: 'Filters', children: <Text>Body</Text> },
 };
+
+const TOAST_STYLE = { current: 'stylesheet' };
 
 /** Compound components take no render props on their root — compose through their parts. */
 function elementFor(name: string, Comp: any) {
@@ -166,6 +172,12 @@ function elementFor(name: string, Comp: any) {
       </Comp>
     );
   }
+  if (name === 'Toast') {
+    // Toasts come from an imperative store; the Toaster renders nothing until one is shown.
+    const mod = require(path.join(COMPONENTS_DIR, TOAST_STYLE.current, 'Toast', 'Toast.tsx'));
+    mod.toast('Saved', { description: 'All changes stored', duration: 0 });
+    return <Comp />;
+  }
   return <Comp {...(PROPS[name] ?? {})} />;
 }
 
@@ -177,6 +189,8 @@ const EXPECTED_ROLES: Record<string, string | undefined> = {
   Switch: 'switch',
   Checkbox: 'checkbox',
   Tabs: 'tab',
+  Stepper: 'list',
+  Select: 'combobox',
 };
 
 function discover(): string[] {
@@ -216,6 +230,7 @@ describe('RN generated components (Expo playground)', () => {
     const name = path.basename(path.dirname(file));
     const Comp = mod.default ?? mod[name];
     expect(Comp).toBeDefined();
+    TOAST_STYLE.current = path.basename(path.dirname(path.dirname(file)));
 
     const utils = await render(elementFor(name, Comp));
     expect(utils.toJSON()).not.toBeNull();

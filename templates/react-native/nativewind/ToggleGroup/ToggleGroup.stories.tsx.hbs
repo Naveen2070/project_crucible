@@ -1,0 +1,29 @@
+// Crucible preview examples for {{name}} (React Native / nativewind).
+// ponytail: Storybook for React Native isn't wired up in this release — these are ready-to-spread
+// prop presets for manual/visual QA (e.g. `<ToggleGroup {...{{name}}Previews.single} />`).
+import type { ToggleGroupProps } from './{{name}}';
+
+const ALIGN = [
+  { value: 'left', label: 'Left' },
+  { value: 'center', label: 'Center' },
+  { value: 'right', label: 'Right' },
+];
+
+export const {{name}}Previews: Record<string, ToggleGroupProps> = {
+  single: { type: 'single', options: ALIGN, defaultValue: 'center', label: 'Text alignment' },
+  multiple: {
+    type: 'multiple',
+    options: [
+      { value: 'bold', label: 'B' , accessibilityLabel: 'Bold' },
+      { value: 'italic', label: 'I', accessibilityLabel: 'Italic' },
+      { value: 'underline', label: 'U', accessibilityLabel: 'Underline' },
+    ],
+    defaultValue: ['bold'],
+    label: 'Text style',
+  },
+  outline: { type: 'single', variant: 'outline', options: ALIGN, defaultValue: 'left', label: 'Text alignment' },
+  disabledItem: { type: 'single', options: [...ALIGN.slice(0, 2), { ...ALIGN[2], disabled: true }], label: 'Text alignment' },
+  disabled: { type: 'single', options: ALIGN, disabled: true, defaultValue: 'left', label: 'Text alignment' },
+{{#each sizes}}  {{this}}Size: { type: 'single', size: '{{this}}', options: ALIGN, defaultValue: 'left', label: 'Text alignment' },
+{{/each}}
+};

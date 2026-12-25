@@ -1,0 +1,20 @@
+// Crucible preview examples for {{name}} (React Native / stylesheet).
+// ponytail: Storybook for React Native isn't wired up in this release — these are ready-to-spread
+// prop presets for manual/visual QA (e.g. `<Select {...{{name}}Previews.basic} />`).
+import type { SelectProps } from './{{name}}';
+
+const FRUIT = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'durian', label: 'Durian', disabled: true },
+];
+
+export const {{name}}Previews: Record<string, SelectProps> = {
+  basic: { options: FRUIT, label: 'Fruit', placeholder: 'Pick a fruit' },
+  selected: { options: FRUIT, label: 'Fruit', defaultValue: 'banana' },
+  error: { options: FRUIT, label: 'Fruit', error: 'Please choose a fruit' },
+  disabled: { options: FRUIT, label: 'Fruit', defaultValue: 'apple', disabled: true },
+{{#each sizes}}  {{this}}Size: { options: FRUIT, label: 'Fruit', size: '{{this}}' },
+{{/each}}
+};

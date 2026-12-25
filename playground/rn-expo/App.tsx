@@ -5,6 +5,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { DemoNativeWind } from './DemoNativeWind';
 import { DemoStyleSheet } from './DemoStyleSheet';
+import { Toaster as NwToaster } from './components/nativewind/Toast/Toast';
+import { Toaster as SsToaster } from './components/stylesheet/Toast/Toast';
 
 type Tab = 'nativewind' | 'stylesheet';
 
@@ -83,6 +85,8 @@ export default function App() {
         <ScrollView contentContainerStyle={{ paddingVertical: 16 }}>
           {tab === 'nativewind' ? <DemoNativeWind dark={dark} /> : <DemoStyleSheet dark={dark} />}
         </ScrollView>
+        {/* Each style kit has its own toast store, so mount the Toaster that matches the tab. */}
+        {tab === 'nativewind' ? <NwToaster /> : <SsToaster />}
       </SafeAreaView>
     </SafeAreaProvider>
   );
