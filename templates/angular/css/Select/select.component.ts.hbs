@@ -8,7 +8,7 @@ let uid = 0;
   standalone: true,
   imports: [CommonModule],
   templateUrl: './select.component.html',
-  styleUrls: ['./select.component.css'],
+  styleUrls: ['./select.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
 export class SelectComponent {
   @Input() label = '';

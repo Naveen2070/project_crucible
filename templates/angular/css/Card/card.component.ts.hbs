@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   templateUrl: './card.component.html',
-  styleUrls: ['./card.component.css'],
+  styleUrls: ['./card.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
 export class CardComponent {
   @Input() title = '';

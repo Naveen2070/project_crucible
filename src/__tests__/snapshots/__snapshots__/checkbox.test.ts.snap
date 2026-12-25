@@ -93,7 +93,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const id = providedId || generatedId;
     const errorId = \`\${id}-error\`;
     const isError = !!error || variant === 'error';
-    const innerRef = useRef<HTMLInputElement>(null);
+    const innerRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
       if (innerRef.current) {
@@ -389,7 +389,7 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
     const id = providedId || generatedId;
     const errorId = \`\${id}-error\`;
     const isError = !!error || variant === 'error';
-    const innerRef = useRef<HTMLInputElement>(null);
+    const innerRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => {
       if (innerRef.current) {

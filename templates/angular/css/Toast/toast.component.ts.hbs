@@ -155,7 +155,7 @@ interface TimerEntry {
   standalone: true,
   imports: [CommonModule],
   templateUrl: './toast.component.html',
-  styleUrls: ['./toast.component.css'],
+  styleUrls: ['./toast.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
 export class ToasterComponent implements OnInit, OnDestroy {
   @Input() position: ToastPosition = 'bottom-right';

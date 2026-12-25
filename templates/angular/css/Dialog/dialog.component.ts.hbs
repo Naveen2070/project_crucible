@@ -19,7 +19,7 @@ let uid = 0;
   standalone: true,
   imports: [CommonModule],
   templateUrl: './dialog.component.html',
-  styleUrls: ['./dialog.component.css'],
+  styleUrls: ['./dialog.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
 })
 export class DialogComponent implements OnChanges, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);

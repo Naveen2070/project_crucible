@@ -12,7 +12,7 @@ let popoverIdCounter = 0;
   standalone: true,
   imports: [CommonModule],
   templateUrl: './popover.component.html',
-  styleUrls: ['./popover.component.css']
+  styleUrls: ['./popover.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}']
 })
 export class PopoverComponent implements AfterViewInit, OnDestroy {
   private _isOpen = false;

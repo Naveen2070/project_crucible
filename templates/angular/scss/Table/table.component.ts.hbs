@@ -310,4 +310,16 @@ export class TableComponent<T extends Record<string, unknown>> implements OnInit
   trackByPage(index: number, page: number): number {
     return page;
   }
+
+  get pageStart(): number {
+    return this.pageInfo().startIndex + 1;
+  }
+
+  get pageEnd(): number {
+    return this.pageInfo().endIndex;
+  }
+
+  get totalItems(): number {
+    return this.pageInfo().totalItems;
+  }
 }
