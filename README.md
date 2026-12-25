@@ -253,6 +253,7 @@ your project, with **zero runtime dependency**. Switch frameworks/styles with `-
 | `DatePicker` | — | sm, md, lg | open, closed, disabled | Button that opens a `Calendar` popup: focus moves into the grid and back on pick or Escape, outside click closes, `name` submits `yyyy-mm-dd`, same `min` / `max` / `locale` options; adds `Calendar` automatically |
 | `Combobox` | — | sm, md, lg | open, closed, disabled | Editable select (WAI-ARIA combobox, list autocomplete): type to filter, arrows skip disabled options, Enter / click picks, Escape and blur revert; `options`, `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`), custom `filter`, `onInputChange` for async search, `name` for forms |
 | `Command` | — | sm, md, lg | empty | Command palette body: search field plus a ranked, grouped list of `items` (label, `group`, `shortcut`, `keywords`, `disabled`); arrows skip disabled rows, Enter / click calls `onSelect` (Vue `@select`, Angular `(select)`), first Escape clears the search. Put it in a `Dialog` for a ⌘K palette |
+| `ContextMenu` | — | sm, md, lg | open, closed | Wraps an area; right-click (or Shift+F10 / Menu key) opens a `role="menu"` of `items` at the pointer, flipping to stay on screen. Arrows skip disabled items, Home/End, type-ahead, Enter / Space / click calls `onSelect` (Vue `@select`, Angular `(select)`), Escape / Tab / outside click close and focus returns to where it was. No submenus; touch long-press is not wired up |
 
 ---
 

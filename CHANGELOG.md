@@ -22,7 +22,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `Command` (React, Vue, Angular; CSS, SCSS and Tailwind): the body of a command palette, a search
   field over a ranked, grouped list of actions with shortcuts and keywords. Prefix matches rank first,
   disabled rows are skipped, and the first Escape clears the search so a surrounding `Dialog` stays open.
-- Shared helpers `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
+- `ContextMenu` (React, Vue, Angular; CSS, SCSS and Tailwind): wraps an area and opens a menu of
+  actions at the pointer on right-click or Shift+F10. Keyboard navigation with type-ahead, separators,
+  destructive and disabled items, shortcuts, viewport-aware placement and focus restore.
+- Shared helpers `context-menu`, `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
   orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
 
 ## [1.3.0] - 2026-12-24

@@ -315,9 +315,8 @@ graph LR
 
 ### Next batch (1.3.x)
 
-Not started: `ContextMenu`, `HoverCard`, `Stepper`.
-`ContextMenu` builds on the same primitives. `Calendar`, `DatePicker`, `Combobox` and `Command`
-are in.
+Not started: `HoverCard`, `Stepper`.
+`Calendar`, `DatePicker`, `Combobox`, `Command` and `ContextMenu` are in.
 
 ### Also open
 
