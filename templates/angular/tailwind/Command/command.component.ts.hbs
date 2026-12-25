@@ -1,0 +1,134 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { arrangeItems, type CommandFilter, type CommandItem } from './utils/command';
+import { firstEnabled, moveActive } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+
+export type { CommandItem, CommandFilter } from './utils/command';
+export type CommandSize = {{> shared/size-types}};
+
+
+const SIZE_CLASSES: Record<CommandSize, string> = {
+  sm: '[--row:2rem] text-[0.8125rem]',
+  md: '[--row:2.25rem] text-sm',
+  lg: '[--row:2.75rem] text-base',
+};
+const ROOT =
+  'flex flex-col box-border w-full max-w-lg overflow-hidden border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_8px_24px_rgba(0,0,0,0.12)]';
+const ITEM =
+  'flex items-center justify-between gap-3 box-border min-h-[var(--row)] px-3 rounded-[var(--radius-md)] cursor-pointer data-[active]:bg-[var(--color-secondary)] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed';
+
+let nextId = 0;
+
+@Component({
+  selector: 'app-command',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './command.component.html',
+})
+export class CommandComponent {
+  readonly items = input<CommandItem[]>([]);
+  /** Search text (use with [(query)]) */
+  readonly query = model('');
+  /** Decides which items match. Passing one turns ranking off; `() => true` leaves filtering to you. */
+  readonly filter = input<CommandFilter | null>(null);
+  readonly size = input<CommandSize>('md');
+  readonly placeholder = input('Type a command or search…');
+  /** Shown when nothing matches */
+  readonly emptyMessage = input('No results found.');
+  /** Accessible name for the palette and its list */
+  readonly label = input('Command menu');
+  /** Move from the last item to the first and back */
+  readonly loop = input(true);
+  /** Emits the chosen item (Enter or click) */
+  readonly select = output<CommandItem>();
+
+  readonly rootClasses = computed(() => `${ROOT} ${SIZE_CLASSES[this.size()]}`);
+  readonly itemClasses = ITEM;
+  readonly id = `command-${nextId++}`;
+  readonly listboxId = `${this.id}-listbox`;
+
+  private readonly arranged = computed(() => arrangeItems(this.items(), this.query(), this.filter() ?? undefined));
+  readonly groups = computed(() => this.arranged().groups);
+  readonly flat = computed(() => this.arranged().flat);
+  readonly active = signal(-1);
+  readonly activeId = computed(() => {
+    const index = this.active();
+    return index >= 0 && this.flat()[index] ? this.optionId(index) : null;
+  });
+  readonly status = computed(() => {
+    const count = this.flat().length;
+    return count > 0 ? `${count} result${count === 1 ? '' : 's'} available` : this.emptyMessage();
+  });
+
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+
+  constructor() {
+    // The list changes under the highlight, so keep it on a real, enabled row.
+    effect(() => {
+      const list = this.flat();
+      const current = untracked(() => this.active());
+      if (!(current >= 0 && current < list.length && !list[current].disabled)) {
+        untracked(() => this.active.set(firstEnabled(list)));
+      }
+    });
+
+    effect(() => {
+      const index = this.active();
+      if (index < 0) return;
+      queueMicrotask(() =>
+        this.list()?.nativeElement.querySelector(`[id="${this.optionId(index)}"]`)?.scrollIntoView?.({ block: 'nearest' }),
+      );
+    });
+  }
+
+  optionId(index: number) {
+    return `${this.id}-option-${index}`;
+  }
+
+  groupId(index: number) {
+    return `${this.id}-group-${index}`;
+  }
+
+  setQuery(next: string) {
+    this.query.set(next);
+    this.active.set(firstEnabled(arrangeItems(this.items(), next, this.filter() ?? undefined).flat));
+  }
+
+  choose(item: CommandItem) {
+    if (!item.disabled) this.select.emit(item);
+  }
+
+  hover(index: number, item: CommandItem) {
+    if (!item.disabled) this.active.set(index);
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    const intent = navIntent(event.key);
+    if (intent === 'next' || intent === 'prev') {
+      event.preventDefault();
+      this.active.set(moveActive(this.flat(), this.active(), intent, this.loop()));
+    } else if (event.key === 'Enter' && this.active() >= 0 && this.flat()[this.active()]) {
+      event.preventDefault();
+      this.choose(this.flat()[this.active()]);
+    } else if (event.key === 'Escape' && this.query() !== '') {
+      // First Escape clears the search; a second one reaches whatever holds the palette (a dialog).
+      event.preventDefault();
+      event.stopPropagation();
+      this.setQuery('');
+    }
+  }
+}

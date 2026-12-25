@@ -1,0 +1,166 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+{{> react/styles-import}}
+import { arrangeItems, type CommandFilter, type CommandItem } from './utils/command';
+import { moveActive, firstEnabled } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+
+export type { CommandItem, CommandFilter } from './utils/command';
+export type CommandSize = {{> shared/size-types}};
+
+export interface CommandProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onSelect'> {
+  items: CommandItem[];
+  /** Called with the chosen item (Enter or click) */
+  onSelect?: (item: CommandItem) => void;
+  /** Search text (controlled). Leave undefined to let the palette keep its own. */
+  query?: string;
+  onQueryChange?: (query: string) => void;
+  /** Decides which items match. Passing one turns ranking off; `() => true` leaves filtering to you. */
+  filter?: CommandFilter;
+  size?: CommandSize;
+  placeholder?: string;
+  /** Shown when nothing matches */
+  emptyMessage?: string;
+  /** Accessible name for the palette and its list */
+  label?: string;
+  /** Move from the last item to the first and back */
+  loop?: boolean;
+}
+
+export const Command = React.forwardRef<HTMLDivElement, CommandProps>(
+  (
+    {
+      items,
+      onSelect,
+      query,
+      onQueryChange,
+      filter,
+      size = 'md',
+      placeholder = 'Type a command or search…',
+      emptyMessage = 'No results found.',
+      label = 'Command menu',
+      loop = true,
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+    const id = useId();
+    const listboxId = `${id}-listbox`;
+    const listRef = useRef<HTMLDivElement>(null);
+    const [innerQuery, setInnerQuery] = useState('');
+    const text = query !== undefined ? query : innerQuery;
+
+    const { groups, flat } = arrangeItems(items, text, filter);
+    const [active, setActive] = useState(() => firstEnabled(flat));
+
+    const optionId = (index: number) => `${id}-option-${index}`;
+
+    // The list changes under the highlight, so keep it on a real, enabled row.
+    useEffect(() => {
+      setActive((current) => (current >= 0 && current < flat.length && !flat[current].disabled ? current : firstEnabled(flat)));
+    }, [text, items]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+      listRef.current?.querySelector(`[id="${optionId(active)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+    }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const setText = (next: string) => {
+      if (query === undefined) setInnerQuery(next);
+      onQueryChange?.(next);
+      setActive(firstEnabled(arrangeItems(items, next, filter).flat));
+    };
+
+    const choose = (item: CommandItem) => {
+      if (!item.disabled) onSelect?.(item);
+    };
+
+    const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+      const intent = navIntent(event.key);
+      if (intent === 'next' || intent === 'prev') {
+        event.preventDefault();
+        setActive(moveActive(flat, active, intent, loop));
+      } else if (event.key === 'Enter' && active >= 0 && flat[active]) {
+        event.preventDefault();
+        choose(flat[active]);
+      } else if (event.key === 'Escape' && text !== '') {
+        // First Escape clears the search; a second one reaches whatever holds the palette (a dialog).
+        event.preventDefault();
+        event.stopPropagation();
+        setText('');
+      }
+    };
+
+    const status = flat.length > 0 ? `${flat.length} result${flat.length === 1 ? '' : 's'} available` : emptyMessage;
+
+    return (
+      <div
+        ref={ref}
+        className={[styles.command, styles[`command--${size}`], className].filter(Boolean).join(' ')}
+        {...props}
+      >
+        <input
+          type="text"
+          role="combobox"
+          className={styles['command-input']}
+          autoComplete="off"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls={listboxId}
+          aria-activedescendant={active >= 0 && flat[active] ? optionId(active) : undefined}
+          aria-label={label}
+          placeholder={placeholder}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={onKeyDown}
+        />
+        <div ref={listRef} id={listboxId} role="listbox" aria-label={label} className={styles['command-list']}>
+          {groups.map((group, groupIndex) => {
+            const headingId = `${id}-group-${groupIndex}`;
+            const options = group.items.map(({ item, index }) => (
+              <div
+                key={item.value}
+                id={optionId(index)}
+                role="option"
+                className={styles['command-item']}
+                aria-selected={index === active}
+                aria-disabled={item.disabled || undefined}
+                data-active={index === active ? '' : undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => !item.disabled && setActive(index)}
+                onClick={() => choose(item)}
+              >
+                <span>{item.label}</span>
+                {item.shortcut && (
+                  <kbd className={styles['command-shortcut']} aria-hidden="true">
+                    {item.shortcut}
+                  </kbd>
+                )}
+              </div>
+            ));
+            return group.heading === null ? (
+              <React.Fragment key="ungrouped">{options}</React.Fragment>
+            ) : (
+              <div key={group.heading} role="group" aria-labelledby={headingId}>
+                <div id={headingId} role="presentation" className={styles['command-heading']}>
+                  {group.heading}
+                </div>
+                {options}
+              </div>
+            );
+          })}
+        </div>
+        {flat.length === 0 && (
+          <div className={styles['command-empty']} aria-hidden="true">
+            {emptyMessage}
+          </div>
+        )}
+        <div className={styles['command-status']} role="status" aria-live="polite">
+          {status}
+        </div>
+      </div>
+    );
+  },
+);
+
+Command.displayName = 'Command';

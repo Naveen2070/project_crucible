@@ -1,0 +1,17 @@
+{
+  "id": "Command",
+  "name": "Command",
+  "description": "Command palette: search field plus a ranked, grouped, keyboard-driven list of actions",
+  "platforms": ["web"],
+  "frameworks": ["react", "vue", "angular"],
+  "styleSystems": ["css", "tailwind", "scss"],
+  "variants": [],
+  "sizes": ["sm", "md", "lg"],
+  "states": ["empty"],
+  "props": ["items", "query", "placeholder", "emptyMessage", "label", "filter", "onSelect"],
+  "prefix": "command",
+  "utils": ["command", "combobox", "nav-keys"],
+  "a11y": { "role": "combobox", "keyboardNav": true },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

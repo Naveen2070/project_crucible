@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -170,5 +170,20 @@ describe('Combobox specifics', () => {
     const ng = await render(ComponentName.Combobox, Framework.Angular, StyleSystem.CSS);
     expect(ng['combobox.component.html']).toContain('role="combobox"');
     expect(ng['combobox.component.html']).toContain('aria-activedescendant');
+  });
+});
+
+describe('Command specifics', () => {
+  it('is an always-expanded combobox over grouped options in every framework', async () => {
+    const react = await render(ComponentName.Command, Framework.React, StyleSystem.CSS);
+    expect(react['Command.tsx']).toContain('aria-expanded="true"');
+    expect(react['Command.tsx']).toContain('role="group"');
+    expect(react['Command.tsx']).toContain("from './utils/command'");
+    const vue = await render(ComponentName.Command, Framework.Vue, StyleSystem.CSS);
+    expect(vue['Command.vue']).toContain('aria-expanded="true"');
+    expect(vue['Command.vue']).toContain('role="option"');
+    const ng = await render(ComponentName.Command, Framework.Angular, StyleSystem.CSS);
+    expect(ng['command.component.html']).toContain('aria-expanded="true"');
+    expect(ng['command.component.html']).toContain('role="option"');
   });
 });

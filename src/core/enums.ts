@@ -60,6 +60,7 @@ export const ComponentName = {
   Calendar: 'Calendar',
   DatePicker: 'DatePicker',
   Combobox: 'Combobox',
+  Command: 'Command',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

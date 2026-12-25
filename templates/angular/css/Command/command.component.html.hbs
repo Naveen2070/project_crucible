@@ -1,0 +1,54 @@
+<div [class]="'command command--' + size()">
+  <input
+    type="text"
+    role="combobox"
+    class="command-input"
+    autocomplete="off"
+    aria-expanded="true"
+    aria-autocomplete="list"
+    [attr.aria-controls]="listboxId"
+    [attr.aria-activedescendant]="activeId()"
+    [attr.aria-label]="label()"
+    [attr.placeholder]="placeholder()"
+    [value]="query()"
+    (input)="setQuery($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+  />
+  <div #list [id]="listboxId" role="listbox" [attr.aria-label]="label()" class="command-list">
+    @for (group of groups(); track group.heading ?? '__ungrouped'; let g = $index) {
+      @if (group.heading === null) {
+        <ng-container *ngTemplateOutlet="options; context: { $implicit: group }" />
+      } @else {
+        <div role="group" [attr.aria-labelledby]="groupId(g)">
+          <div [id]="groupId(g)" role="presentation" class="command-heading">\{{ group.heading }}</div>
+          <ng-container *ngTemplateOutlet="options; context: { $implicit: group }" />
+        </div>
+      }
+    }
+  </div>
+  @if (flat().length === 0) {
+    <div class="command-empty" aria-hidden="true">\{{ emptyMessage() }}</div>
+  }
+  <div class="command-status" role="status" aria-live="polite">\{{ status() }}</div>
+</div>
+
+<ng-template #options let-group>
+  @for (entry of group.items; track entry.item.value) {
+    <div
+      [id]="optionId(entry.index)"
+      role="option"
+      class="command-item"
+      [attr.aria-selected]="entry.index === active()"
+      [attr.aria-disabled]="entry.item.disabled ? true : null"
+      [attr.data-active]="entry.index === active() ? '' : null"
+      (mousedown)="$event.preventDefault()"
+      (mousemove)="hover(entry.index, entry.item)"
+      (click)="choose(entry.item)"
+    >
+      <span>\{{ entry.item.label }}</span>
+      @if (entry.item.shortcut) {
+        <kbd class="command-shortcut" aria-hidden="true">\{{ entry.item.shortcut }}</kbd>
+      }
+    </div>
+  }
+</ng-template>

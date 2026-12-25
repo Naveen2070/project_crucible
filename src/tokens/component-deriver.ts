@@ -142,6 +142,20 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
       pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
+  command: {
+    rowHeightSm: 'calc(var(--spacing-unit) * 8)',
+    rowHeightMd: 'calc(var(--spacing-unit) * 9)',
+    rowHeightLg: 'calc(var(--spacing-unit) * 11)',
+    inputHeight: 'calc(var(--spacing-unit) * 12)',
+    radius: 'var(--radius-lg)',
+    background: 'var(--color-surface)',
+    border: 'var(--color-border)',
+    color: 'var(--color-text)',
+    mutedColor: 'var(--color-text-muted)',
+    activeBg: 'var(--color-secondary)',
+    maxHeight: '20rem',
+    shadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+  },
   combobox: {
     heightSm: 'calc(var(--spacing-unit) * 8)',
     heightMd: 'calc(var(--spacing-unit) * 10)',

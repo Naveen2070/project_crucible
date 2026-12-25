@@ -1,0 +1,60 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { CommandComponent } from './command.component';
+
+const ITEMS = [
+  { value: 'new-file', label: 'New file', group: 'File', shortcut: '⌘N' },
+  { value: 'open', label: 'Open…', group: 'File', shortcut: '⌘O' },
+  { value: 'save', label: 'Save', group: 'File', shortcut: '⌘S' },
+  { value: 'print', label: 'Print', group: 'File', disabled: true },
+  { value: 'theme', label: 'Change theme', group: 'View', keywords: ['dark', 'light', 'appearance'] },
+  { value: 'zoom', label: 'Zoom in', group: 'View', shortcut: '⌘+' },
+  { value: 'settings', label: 'Settings', shortcut: '⌘,' },
+  { value: 'logout', label: 'Log out' },
+];
+
+const meta: Meta<CommandComponent> = {
+  title: 'Crucible/Command',
+  component: CommandComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: {
+    items: ITEMS,
+    query: '',
+    filter: null,
+    size: 'md',
+    placeholder: 'Type a command or search…',
+    emptyMessage: 'No results found.',
+    label: 'Command menu',
+    loop: true,
+  },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    placeholder: { control: 'text' },
+    emptyMessage: { control: 'text' },
+    loop: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<CommandComponent>;
+
+const template = `<div><app-command [items]="items" [(query)]="query" [filter]="filter" [size]="size" [placeholder]="placeholder" [emptyMessage]="emptyMessage" [label]="label" [loop]="loop" (select)="picked = $event.label"></app-command><p style="margin-top: 12px; font-size: 14px">Picked: \{{ picked ?? 'nothing yet' }}</p></div>`;
+
+export const Default: Story = {
+  render: (args) => ({ props: { ...args, picked: null }, template }),
+};
+
+export const Ungrouped: Story = {
+  args: { items: ITEMS.map(({ group, ...item }) => item), label: 'Actions' },
+  render: (args) => ({ props: { ...args, picked: null }, template }),
+};
+
+export const NoLoop: Story = {
+  args: { loop: false },
+  render: (args) => ({ props: { ...args, picked: null }, template }),
+};
+
+export const Empty: Story = {
+  args: { items: [], emptyMessage: 'Nothing to run.' },
+  render: (args) => ({ props: { ...args, picked: null }, template }),
+};

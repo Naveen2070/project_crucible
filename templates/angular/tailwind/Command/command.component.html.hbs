@@ -1,0 +1,54 @@
+<div [class]="rootClasses()">
+  <input
+    type="text"
+    role="combobox"
+    class="box-border w-full h-12 px-4 border-0 border-b border-[var(--color-border)] bg-transparent text-inherit placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:shadow-[inset_0_-2px_0_var(--color-primary)]"
+    autocomplete="off"
+    aria-expanded="true"
+    aria-autocomplete="list"
+    [attr.aria-controls]="listboxId"
+    [attr.aria-activedescendant]="activeId()"
+    [attr.aria-label]="label()"
+    [attr.placeholder]="placeholder()"
+    [value]="query()"
+    (input)="setQuery($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+  />
+  <div #list [id]="listboxId" role="listbox" [attr.aria-label]="label()" class="max-h-80 overflow-y-auto p-1">
+    @for (group of groups(); track group.heading ?? '__ungrouped'; let g = $index) {
+      @if (group.heading === null) {
+        <ng-container *ngTemplateOutlet="options; context: { $implicit: group }" />
+      } @else {
+        <div role="group" [attr.aria-labelledby]="groupId(g)">
+          <div [id]="groupId(g)" role="presentation" class="px-3 pt-2 pb-1 text-xs font-semibold text-[var(--color-text-muted)]">\{{ group.heading }}</div>
+          <ng-container *ngTemplateOutlet="options; context: { $implicit: group }" />
+        </div>
+      }
+    }
+  </div>
+  @if (flat().length === 0) {
+    <div class="px-3 py-6 text-center text-[var(--color-text-muted)]" aria-hidden="true">\{{ emptyMessage() }}</div>
+  }
+  <div class="sr-only" role="status" aria-live="polite">\{{ status() }}</div>
+</div>
+
+<ng-template #options let-group>
+  @for (entry of group.items; track entry.item.value) {
+    <div
+      [id]="optionId(entry.index)"
+      role="option"
+      [class]="itemClasses"
+      [attr.aria-selected]="entry.index === active()"
+      [attr.aria-disabled]="entry.item.disabled ? true : null"
+      [attr.data-active]="entry.index === active() ? '' : null"
+      (mousedown)="$event.preventDefault()"
+      (mousemove)="hover(entry.index, entry.item)"
+      (click)="choose(entry.item)"
+    >
+      <span>\{{ entry.item.label }}</span>
+      @if (entry.item.shortcut) {
+        <kbd class="flex-none text-xs tracking-wide text-[var(--color-text-muted)] font-[inherit]" aria-hidden="true">\{{ entry.item.shortcut }}</kbd>
+      }
+    </div>
+  }
+</ng-template>

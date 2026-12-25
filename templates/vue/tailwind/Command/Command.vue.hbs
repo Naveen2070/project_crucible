@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import { arrangeItems, type CommandFilter, type CommandItem } from './utils/command';
+import { firstEnabled, moveActive } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+
+export type { CommandItem, CommandFilter } from './utils/command';
+export type CommandSize = {{> shared/size-types}};
+
+
+const SIZE_CLASSES: Record<CommandSize, string> = {
+  sm: '[--row:2rem] text-[0.8125rem]',
+  md: '[--row:2.25rem] text-sm',
+  lg: '[--row:2.75rem] text-base',
+};
+const ITEM =
+  'flex items-center justify-between gap-3 box-border min-h-[var(--row)] px-3 rounded-[var(--radius-md)] cursor-pointer data-[active]:bg-[var(--color-secondary)] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed';
+
+interface Props {
+  items: CommandItem[];
+  /** Decides which items match. Passing one turns ranking off; `() => true` leaves filtering to you. */
+  filter?: CommandFilter;
+  size?: CommandSize;
+  placeholder?: string;
+  /** Shown when nothing matches */
+  emptyMessage?: string;
+  /** Accessible name for the palette and its list */
+  label?: string;
+  /** Move from the last item to the first and back */
+  loop?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  filter: undefined,
+  size: 'md',
+  placeholder: 'Type a command or search…',
+  emptyMessage: 'No results found.',
+  label: 'Command menu',
+  loop: true,
+});
+
+const emit = defineEmits<{ select: [item: CommandItem] }>();
+
+/** Search text (use with v-model:query) */
+const query = defineModel<string>('query', { default: '' });
+
+const id = {{#if vueUseId}}`command-${useId()}`{{else}}`command-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const listboxId = `${id}-listbox`;
+const optionId = (index: number) => `${id}-option-${index}`;
+const listRef = ref<HTMLElement | null>(null);
+
+const arranged = computed(() => arrangeItems(props.items, query.value, props.filter));
+const groups = computed(() => arranged.value.groups);
+const flat = computed(() => arranged.value.flat);
+const active = ref(firstEnabled(flat.value));
+const status = computed(() =>
+  flat.value.length > 0
+    ? `${flat.value.length} result${flat.value.length === 1 ? '' : 's'} available`
+    : props.emptyMessage,
+);
+
+// The list changes under the highlight, so keep it on a real, enabled row.
+watch(flat, (list) => {
+  const current = active.value;
+  if (!(current >= 0 && current < list.length && !list[current].disabled)) active.value = firstEnabled(list);
+});
+
+watch(active, async (index) => {
+  if (index < 0) return;
+  await nextTick();
+  listRef.value?.querySelector(`[id="${optionId(index)}"]`)?.scrollIntoView?.({ block: 'nearest' });
+});
+
+const setQuery = (next: string) => {
+  query.value = next;
+  active.value = firstEnabled(arrangeItems(props.items, next, props.filter).flat);
+};
+
+const choose = (item: CommandItem) => {
+  if (!item.disabled) emit('select', item);
+};
+
+const onKeydown = (event: KeyboardEvent) => {
+  const intent = navIntent(event.key);
+  if (intent === 'next' || intent === 'prev') {
+    event.preventDefault();
+    active.value = moveActive(flat.value, active.value, intent, props.loop);
+  } else if (event.key === 'Enter' && active.value >= 0 && flat.value[active.value]) {
+    event.preventDefault();
+    choose(flat.value[active.value]);
+  } else if (event.key === 'Escape' && query.value !== '') {
+    // First Escape clears the search; a second one reaches whatever holds the palette (a dialog).
+    event.preventDefault();
+    event.stopPropagation();
+    setQuery('');
+  }
+};
+</script>
+
+<template>
+  <div :class="['flex flex-col box-border w-full max-w-lg overflow-hidden border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_8px_24px_rgba(0,0,0,0.12)]', SIZE_CLASSES[size]]">
+    <input
+      type="text"
+      role="combobox"
+      class="box-border w-full h-12 px-4 border-0 border-b border-[var(--color-border)] bg-transparent text-inherit placeholder:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:shadow-[inset_0_-2px_0_var(--color-primary)]"
+      autocomplete="off"
+      aria-expanded="true"
+      aria-autocomplete="list"
+      :aria-controls="listboxId"
+      :aria-activedescendant="active >= 0 && flat[active] ? optionId(active) : undefined"
+      :aria-label="label"
+      :placeholder="placeholder"
+      :value="query"
+      @input="setQuery(($event.target as HTMLInputElement).value)"
+      @keydown="onKeydown"
+    />
+    <div :id="listboxId" ref="listRef" role="listbox" :aria-label="label" class="max-h-80 overflow-y-auto p-1">
+      <template v-for="(group, groupIndex) in groups" :key="group.heading ?? 'ungrouped'">
+        <template v-if="group.heading === null">
+          <div
+            v-for="entry in group.items"
+            :id="optionId(entry.index)"
+            :key="entry.item.value"
+            role="option"
+            :class="ITEM"
+            :aria-selected="entry.index === active"
+            :aria-disabled="entry.item.disabled || undefined"
+            :data-active="entry.index === active ? '' : undefined"
+            @mousedown.prevent
+            @mousemove="!entry.item.disabled && (active = entry.index)"
+            @click="choose(entry.item)"
+          >
+            <span>\{{ entry.item.label }}</span>
+            <kbd v-if="entry.item.shortcut" class="flex-none text-xs tracking-wide text-[var(--color-text-muted)] font-[inherit]" aria-hidden="true">\{{ entry.item.shortcut }}</kbd>
+          </div>
+        </template>
+        <div v-else role="group" :aria-labelledby="`${id}-group-${groupIndex}`">
+          <div :id="`${id}-group-${groupIndex}`" role="presentation" class="px-3 pt-2 pb-1 text-xs font-semibold text-[var(--color-text-muted)]">\{{ group.heading }}</div>
+          <div
+            v-for="entry in group.items"
+            :id="optionId(entry.index)"
+            :key="entry.item.value"
+            role="option"
+            :class="ITEM"
+            :aria-selected="entry.index === active"
+            :aria-disabled="entry.item.disabled || undefined"
+            :data-active="entry.index === active ? '' : undefined"
+            @mousedown.prevent
+            @mousemove="!entry.item.disabled && (active = entry.index)"
+            @click="choose(entry.item)"
+          >
+            <span>\{{ entry.item.label }}</span>
+            <kbd v-if="entry.item.shortcut" class="flex-none text-xs tracking-wide text-[var(--color-text-muted)] font-[inherit]" aria-hidden="true">\{{ entry.item.shortcut }}</kbd>
+          </div>
+        </div>
+      </template>
+    </div>
+    <div v-if="flat.length === 0" class="px-3 py-6 text-center text-[var(--color-text-muted)]" aria-hidden="true">\{{ emptyMessage }}</div>
+    <div class="sr-only" role="status" aria-live="polite">\{{ status }}</div>
+  </div>
+</template>

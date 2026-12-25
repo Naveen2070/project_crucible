@@ -1,0 +1,58 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import Command from './Command.vue';
+
+const meta: Meta<typeof Command> = {
+  title: 'Crucible/{{name}}',
+  component: Command,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    placeholder: { control: 'text' },
+    emptyMessage: { control: 'text' },
+    loop: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Command>;
+
+const ITEMS = [
+  { value: 'new-file', label: 'New file', group: 'File', shortcut: '⌘N' },
+  { value: 'open', label: 'Open…', group: 'File', shortcut: '⌘O' },
+  { value: 'save', label: 'Save', group: 'File', shortcut: '⌘S' },
+  { value: 'print', label: 'Print', group: 'File', disabled: true },
+  { value: 'theme', label: 'Change theme', group: 'View', keywords: ['dark', 'light', 'appearance'] },
+  { value: 'zoom', label: 'Zoom in', group: 'View', shortcut: '⌘+' },
+  { value: 'settings', label: 'Settings', shortcut: '⌘,' },
+  { value: 'logout', label: 'Log out' },
+];
+
+const render = (args: Record<string, any>) => ({
+  components: { Command },
+  setup() {
+    const picked = ref<string | null>(null);
+    return { args, picked };
+  },
+  template: `<div><Command v-bind="args" @select="picked = $event.label" /><p style="margin-top: 12px; font-size: 14px">Picked: \{{ picked ?? 'nothing yet' }}</p></div>`,
+});
+
+export const Default: Story = {
+  args: { items: ITEMS },
+  render,
+};
+
+export const Ungrouped: Story = {
+  args: { items: ITEMS.map(({ group, ...item }) => item), label: 'Actions' },
+  render,
+};
+
+export const NoLoop: Story = {
+  args: { items: ITEMS, loop: false },
+  render,
+};
+
+export const Empty: Story = {
+  args: { items: [], emptyMessage: 'Nothing to run.' },
+  render,
+};

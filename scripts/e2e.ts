@@ -76,6 +76,7 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'Calendar', sig: 'role="grid"' },
   { name: 'DatePicker', sig: 'aria-haspopup' },
   { name: 'Combobox', sig: 'aria-autocomplete' },
+  { name: 'Command', sig: 'aria-activedescendant' },
 ];
 
 function runCLI(args: string): string {

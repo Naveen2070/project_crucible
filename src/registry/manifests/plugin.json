@@ -37,7 +37,8 @@
     "components/slider.json",
     "components/calendar.json",
     "components/datepicker.json",
-    "components/combobox.json"
+    "components/combobox.json",
+    "components/command.json"
   ],
   "frameworks": [
     "frameworks/react.json",
