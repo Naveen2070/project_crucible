@@ -52,6 +52,7 @@ const COMPONENTS = [
   'ToggleGroup',
   'Sheet',
   'Slider',
+  'Calendar',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

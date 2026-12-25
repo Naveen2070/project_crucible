@@ -1,0 +1,53 @@
+{{> react/stories-header usesState=true usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    showOutsideDays: { control: 'boolean' },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const Controlled = (args: React.ComponentProps<typeof Calendar>) => {
+  const [value, setValue] = useState<Date | null>(args.value ?? null);
+  return (
+    <div>
+      <Calendar {...args} value={value} onValueChange={setValue} />
+      <p style=\{{ marginTop: 12, fontSize: 14 }}>Selected: {value ? value.toDateString() : 'none'}</p>
+    </div>
+  );
+};
+
+export const Default: Story = {
+  args: { size: 'md', 'aria-label': 'Pick a date' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const MondayFirst: Story = {
+  args: { weekStartsOn: 1, locale: 'en-GB' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+  },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, previousLabel: 'Mois précédent', nextLabel: 'Mois suivant' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const NoOutsideDays: Story = {
+  args: { showOutsideDays: false },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { disabled: true, value: new Date() },
+  render: (args) => <Controlled {...args} />,
+};

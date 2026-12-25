@@ -142,6 +142,22 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
       pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
+  calendar: {
+    cellSm: 'calc(var(--spacing-unit) * 8)',
+    cellMd: 'calc(var(--spacing-unit) * 10)',
+    cellLg: 'calc(var(--spacing-unit) * 12)',
+    padding: 'calc(var(--spacing-unit) * 3)',
+    radius: 'var(--radius-lg)',
+    dayRadius: 'var(--radius-md)',
+    background: 'var(--color-surface)',
+    border: 'var(--color-border)',
+    hoverBg: 'var(--color-secondary)',
+    mutedColor: 'var(--color-text-muted)',
+    todayBorder: 'var(--color-primary)',
+    // Darkened primary: plain primary with white text is below 4.5:1.
+    selectedBg: 'color-mix(in srgb, var(--color-primary) 85%, black)',
+    selectedColor: 'var(--color-primary-foreground, #fff)',
+  },
   pagination: {
     gap: 'calc(var(--spacing-unit) * 1)',
     sizeSm: 'calc(var(--spacing-unit) * 8)',

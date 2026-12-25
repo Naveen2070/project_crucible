@@ -57,6 +57,7 @@ export const ComponentName = {
   ToggleGroup: 'ToggleGroup',
   Sheet: 'Sheet',
   Slider: 'Slider',
+  Calendar: 'Calendar',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

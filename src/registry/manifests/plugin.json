@@ -34,7 +34,8 @@
     "components/pagination.json",
     "components/toggle-group.json",
     "components/sheet.json",
-    "components/slider.json"
+    "components/slider.json",
+    "components/calendar.json"
   ],
   "frameworks": [
     "frameworks/react.json",

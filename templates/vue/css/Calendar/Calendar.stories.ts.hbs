@@ -1,0 +1,62 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import Calendar from './Calendar.vue';
+
+const meta: Meta<typeof Calendar> = {
+  title: 'Crucible/{{name}}',
+  component: Calendar,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    showOutsideDays: { control: 'boolean' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Calendar>;
+
+const render = (args: Record<string, any>) => ({
+  components: { Calendar },
+  setup() {
+    const value = ref<Date | null>(null);
+    return { args, value };
+  },
+  template: `<div><Calendar v-bind="args" v-model="value" /><p style="margin-top: 12px; font-size: 14px">Selected: \{{ value ? value.toDateString() : 'none' }}</p></div>`,
+});
+
+export const Default: Story = {
+  args: { size: 'md' },
+  render,
+};
+
+export const MondayFirst: Story = {
+  args: { weekStartsOn: 1, locale: 'en-GB' },
+  render,
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+  },
+  render,
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, previousLabel: 'Mois précédent', nextLabel: 'Mois suivant' },
+  render,
+};
+
+export const NoOutsideDays: Story = {
+  args: { showOutsideDays: false },
+  render,
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render,
+};

@@ -1,0 +1,178 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import {
+  addDays,
+  addMonths,
+  clampDate,
+  formatDayLabel,
+  formatMonthTitle,
+  getMonthGrid,
+  getWeekdayLabels,
+  isDateDisabled as isDisabled,
+  isSameDay,
+  isSameMonth,
+  moveFocusDate,
+  startOfDay,
+  startOfMonth,
+  type WeekStart,
+} from './utils/calendar';
+
+export type CalendarSize = {{> shared/size-types}};
+
+
+const SIZE_CLASSES: Record<CalendarSize, string> = {
+  sm: '[--c:2rem] text-[0.8125rem]',
+  md: '[--c:2.5rem] text-sm',
+  lg: '[--c:3rem] text-base',
+};
+const ROOT =
+  'inline-block box-border p-3 border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] font-[family-name:var(--font-family)]';
+const CELL =
+  'inline-flex items-center justify-center box-border w-[var(--c)] h-[var(--c)] p-0 border border-transparent rounded-[var(--radius-md)] bg-transparent leading-none cursor-pointer transition-colors hover:bg-[var(--color-secondary)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+const DAY =
+  CELL +
+  ' data-[outside]:text-[var(--color-text-muted)] data-[today]:border-[var(--color-primary)] data-[selected]:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[selected]:text-white data-[selected]:font-semibold data-[selected]:hover:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]';
+
+interface Props {
+  min?: Date;
+  max?: Date;
+  /** Return true for dates that can't be picked */
+  isDateDisabled?: (date: Date) => boolean;
+  /** 0 = Sunday … 6 = Saturday */
+  weekStartsOn?: WeekStart;
+  /** BCP 47 tag used for month and weekday names; defaults to the browser's */
+  locale?: string;
+  size?: CalendarSize;
+  disabled?: boolean;
+  showOutsideDays?: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  min: undefined,
+  max: undefined,
+  isDateDisabled: undefined,
+  weekStartsOn: 0,
+  locale: undefined,
+  size: 'md',
+  disabled: false,
+  showOutsideDays: true,
+  previousLabel: 'Previous month',
+  nextLabel: 'Next month',
+});
+
+/** Selected date (use with v-model) */
+const model = defineModel<Date | null>({ default: null });
+/** Visible month (use with v-model:month); follows the selection when unset */
+const month = defineModel<Date | undefined>('month', { default: undefined });
+
+const titleId = {{#if vueUseId}}`calendar-title-${useId()}`{{else}}`calendar-title-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const gridRef = ref<HTMLElement | null>(null);
+const today = startOfDay(new Date());
+
+const constraints = computed(() => ({ min: props.min, max: props.max, isDisabled: props.isDateDisabled }));
+const view = computed(() => startOfMonth(month.value ?? model.value ?? today));
+const focusDate = ref<Date>(clampDate(model.value ?? today, constraints.value));
+
+const dateKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+const weeks = computed(() => getMonthGrid(view.value, props.weekStartsOn));
+const weekdays = computed(() => getWeekdayLabels(props.locale, props.weekStartsOn));
+const title = computed(() => formatMonthTitle(view.value, props.locale));
+// The tab stop is the focus date when it is on screen, otherwise the first enabled day of the month.
+const tabDate = computed(() =>
+  isSameMonth(focusDate.value, view.value)
+    ? focusDate.value
+    : weeks.value.flat().find((d) => isSameMonth(d, view.value) && !isDisabled(d, constraints.value)),
+);
+const prevDisabled = computed(() => props.disabled || (!!props.min && addDays(view.value, -1) < startOfDay(props.min)));
+const nextDisabled = computed(() => props.disabled || (!!props.max && addMonths(view.value, 1) > startOfDay(props.max)));
+
+const showMonth = (next: Date) => {
+  const first = startOfMonth(next);
+  if (!isSameMonth(first, view.value)) month.value = first;
+};
+
+const choose = (date: Date) => {
+  if (props.disabled || isDisabled(date, constraints.value)) return;
+  model.value = date;
+  focusDate.value = date;
+  showMonth(date);
+};
+
+const step = (delta: number) => {
+  showMonth(addMonths(view.value, delta));
+  focusDate.value = clampDate(addMonths(focusDate.value, delta), constraints.value);
+};
+
+const focusDay = async () => {
+  await nextTick();
+  gridRef.value?.querySelector<HTMLButtonElement>(`[data-date="${dateKey(focusDate.value)}"]`)?.focus();
+};
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (props.disabled) return;
+  const next = moveFocusDate(focusDate.value, event.key, {
+    weekStartsOn: props.weekStartsOn,
+    shift: event.shiftKey,
+    ...constraints.value,
+  });
+  if (!next) return;
+  event.preventDefault();
+  focusDate.value = next;
+  showMonth(next);
+  focusDay();
+};
+
+// An external change of the selection (e.g. a form reset) moves the roving focus with it.
+watch(model, (value) => {
+  if (value) focusDate.value = value;
+});
+</script>
+
+<template>
+  <div role="group" :class="[ROOT, SIZE_CLASSES[size]]">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <button type="button" :class="CELL" :aria-label="previousLabel" :disabled="prevDisabled" @click="step(-1)">
+        <span aria-hidden="true">&lsaquo;</span>
+      </button>
+      <div :id="titleId" class="flex-1 text-center font-semibold" aria-live="polite">\{{ title }}</div>
+      <button type="button" :class="CELL" :aria-label="nextLabel" :disabled="nextDisabled" @click="step(1)">
+        <span aria-hidden="true">&rsaquo;</span>
+      </button>
+    </div>
+    <table ref="gridRef" role="grid" :aria-labelledby="titleId" class="border-collapse table-fixed" @keydown="onKeydown">
+      <thead>
+        <tr>
+          <th v-for="d in weekdays" :key="d.long" scope="col" :abbr="d.long" class="w-[var(--c)] pb-1 text-xs font-medium text-center text-[var(--color-text-muted)]">\{{ d.short }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="week in weeks" :key="dateKey(week[0])">
+          <template v-for="day in week" :key="dateKey(day)">
+            <td v-if="!showOutsideDays && !isSameMonth(day, view)" role="gridcell" class="p-px" />
+            <td v-else role="gridcell" :aria-selected="isSameDay(day, model)" class="p-px text-center">
+              <button
+                type="button"
+                :class="DAY"
+                :data-date="dateKey(day)"
+                :data-selected="isSameDay(day, model) ? '' : undefined"
+                :data-today="isSameDay(day, today) ? '' : undefined"
+                :data-outside="!isSameMonth(day, view) ? '' : undefined"
+                :aria-label="formatDayLabel(day, locale)"
+                :aria-current="isSameDay(day, today) ? 'date' : undefined"
+                :tabindex="tabDate && isSameDay(day, tabDate) ? 0 : -1"
+                :disabled="disabled || isDisabled(day, constraints)"
+                @focus="focusDate = day"
+                @click="choose(day)"
+              >
+                \{{ day.getDate() }}
+              </button>
+            </td>
+          </template>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

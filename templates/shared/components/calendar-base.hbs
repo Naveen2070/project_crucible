@@ -1,0 +1,98 @@
+.calendar {
+  display: inline-block;
+  box-sizing: border-box;
+  padding: var(--calendar-padding, {{tokens.componentTokens.calendar.padding}});
+  border: 1px solid var(--calendar-border, {{tokens.componentTokens.calendar.border}});
+  border-radius: var(--calendar-radius, {{tokens.componentTokens.calendar.radius}});
+  background: var(--calendar-bg, {{tokens.componentTokens.calendar.background}});
+  color: var(--color-text);
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  --calendar-cell: {{tokens.componentTokens.calendar.cellMd}};
+}
+
+.calendar--sm { --calendar-cell: {{tokens.componentTokens.calendar.cellSm}}; font-size: 0.8125rem; }
+.calendar--md { font-size: 0.875rem; }
+.calendar--lg { --calendar-cell: {{tokens.componentTokens.calendar.cellLg}}; font-size: 1rem; }
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing-unit) * 2);
+  margin-bottom: calc(var(--spacing-unit) * 2);
+}
+
+.calendar-title {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+}
+
+.calendar-nav,
+.calendar-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--calendar-cell);
+  height: var(--calendar-cell);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--calendar-radius-day, {{tokens.componentTokens.calendar.dayRadius}});
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.calendar-grid {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.calendar-grid th {
+  width: var(--calendar-cell);
+  padding: 0 0 calc(var(--spacing-unit) * 1);
+  color: var(--calendar-muted, {{tokens.componentTokens.calendar.mutedColor}});
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.calendar-grid td {
+  padding: 1px;
+  text-align: center;
+}
+
+{{#if features.hover}}
+.calendar-nav:hover:not(:disabled),
+.calendar-day:hover:not(:disabled):not([data-selected]) {
+  background: var(--calendar-hover-bg, {{tokens.componentTokens.calendar.hoverBg}});
+}
+{{/if}}
+
+.calendar-day[data-outside] { color: var(--calendar-muted, {{tokens.componentTokens.calendar.mutedColor}}); }
+
+.calendar-day[data-today] { border-color: var(--calendar-today-border, {{tokens.componentTokens.calendar.todayBorder}}); }
+
+.calendar-day[data-selected] {
+  background: var(--calendar-selected-bg, {{tokens.componentTokens.calendar.selectedBg}});
+  color: var(--calendar-selected-color, {{tokens.componentTokens.calendar.selectedColor}});
+  font-weight: 600;
+}
+
+.calendar-nav:disabled,
+.calendar-day:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+{{#if a11y.focusRing}}
+.calendar-nav:focus-visible,
+.calendar-day:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+}
+{{/if}}

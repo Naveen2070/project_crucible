@@ -1,0 +1,68 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { CalendarComponent } from './calendar.component';
+
+const meta: Meta<CalendarComponent> = {
+  title: 'Crucible/Calendar',
+  component: CalendarComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: {
+    value: null,
+    month: null,
+    min: null,
+    max: null,
+    isDateDisabled: null,
+    weekStartsOn: 0,
+    locale: undefined,
+    size: 'md',
+    disabled: false,
+    showOutsideDays: true,
+    previousLabel: 'Previous month',
+    nextLabel: 'Next month',
+  },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    showOutsideDays: { control: 'boolean' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<CalendarComponent>;
+
+const template = `<div><app-calendar [(value)]="value" [min]="min" [max]="max" [isDateDisabled]="isDateDisabled" [weekStartsOn]="weekStartsOn" [locale]="locale" [size]="size" [disabled]="disabled" [showOutsideDays]="showOutsideDays" [previousLabel]="previousLabel" [nextLabel]="nextLabel"></app-calendar><p style="margin-top: 12px; font-size: 14px">Selected: \{{ value ? value.toDateString() : 'none' }}</p></div>`;
+
+export const Default: Story = {
+  render: (args) => ({ props: args, template }),
+};
+
+export const MondayFirst: Story = {
+  args: { weekStartsOn: 1, locale: 'en-GB' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+  },
+  render: (args) => ({ props: args, template }),
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, previousLabel: 'Mois précédent', nextLabel: 'Mois suivant' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const NoOutsideDays: Story = {
+  args: { showOutsideDays: false },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: (args) => ({ props: args, template }),
+};

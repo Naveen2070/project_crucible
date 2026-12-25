@@ -1,0 +1,50 @@
+<div role="group" [class]="'calendar calendar--' + size()">
+  <div class="calendar-header">
+    <button type="button" class="calendar-nav" [attr.aria-label]="previousLabel()" [disabled]="prevDisabled()" (click)="step(-1)">
+      <span aria-hidden="true">&lsaquo;</span>
+    </button>
+    <div [id]="titleId" class="calendar-title" aria-live="polite">\{{ title() }}</div>
+    <button type="button" class="calendar-nav" [attr.aria-label]="nextLabel()" [disabled]="nextDisabled()" (click)="step(1)">
+      <span aria-hidden="true">&rsaquo;</span>
+    </button>
+  </div>
+  <table #grid role="grid" [attr.aria-labelledby]="titleId" class="calendar-grid" (keydown)="onKeydown($event)">
+    <thead>
+      <tr>
+        @for (d of weekdays(); track d.long) {
+          <th scope="col" [attr.abbr]="d.long">\{{ d.short }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+        <tr>
+          @for (cell of row.cells; track cell.key) {
+            @if (cell.hidden) {
+              <td role="gridcell"></td>
+            } @else {
+              <td role="gridcell" [attr.aria-selected]="cell.selected">
+                <button
+                  type="button"
+                  class="calendar-day"
+                  [attr.data-date]="cell.key"
+                  [attr.data-selected]="cell.selected ? '' : null"
+                  [attr.data-today]="cell.today ? '' : null"
+                  [attr.data-outside]="cell.outside ? '' : null"
+                  [attr.aria-label]="cell.label"
+                  [attr.aria-current]="cell.today ? 'date' : null"
+                  [attr.tabindex]="cell.tab ? 0 : -1"
+                  [disabled]="cell.disabled"
+                  (focus)="setFocus(cell.date)"
+                  (click)="choose(cell.date)"
+                >
+                  \{{ cell.day }}
+                </button>
+              </td>
+            }
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

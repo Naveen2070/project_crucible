@@ -1,0 +1,50 @@
+<div role="group" [class]="rootClasses()">
+  <div class="flex items-center justify-between gap-2 mb-2">
+    <button type="button" [class]="cellClasses" [attr.aria-label]="previousLabel()" [disabled]="prevDisabled()" (click)="step(-1)">
+      <span aria-hidden="true">&lsaquo;</span>
+    </button>
+    <div [id]="titleId" class="flex-1 text-center font-semibold" aria-live="polite">\{{ title() }}</div>
+    <button type="button" [class]="cellClasses" [attr.aria-label]="nextLabel()" [disabled]="nextDisabled()" (click)="step(1)">
+      <span aria-hidden="true">&rsaquo;</span>
+    </button>
+  </div>
+  <table #grid role="grid" [attr.aria-labelledby]="titleId" class="border-collapse table-fixed" (keydown)="onKeydown($event)">
+    <thead>
+      <tr>
+        @for (d of weekdays(); track d.long) {
+          <th scope="col" [attr.abbr]="d.long" class="w-[var(--c)] pb-1 text-xs font-medium text-center text-[var(--color-text-muted)]">\{{ d.short }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.key) {
+        <tr>
+          @for (cell of row.cells; track cell.key) {
+            @if (cell.hidden) {
+              <td role="gridcell" class="p-px"></td>
+            } @else {
+              <td role="gridcell" [attr.aria-selected]="cell.selected" class="p-px text-center">
+                <button
+                  type="button"
+                  [class]="dayClasses"
+                  [attr.data-date]="cell.key"
+                  [attr.data-selected]="cell.selected ? '' : null"
+                  [attr.data-today]="cell.today ? '' : null"
+                  [attr.data-outside]="cell.outside ? '' : null"
+                  [attr.aria-label]="cell.label"
+                  [attr.aria-current]="cell.today ? 'date' : null"
+                  [attr.tabindex]="cell.tab ? 0 : -1"
+                  [disabled]="cell.disabled"
+                  (focus)="setFocus(cell.date)"
+                  (click)="choose(cell.date)"
+                >
+                  \{{ cell.day }}
+                </button>
+              </td>
+            }
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

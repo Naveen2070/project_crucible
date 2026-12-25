@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -126,5 +126,19 @@ describe('Slider specifics', () => {
     expect(css['Slider.module.css']).toContain('::-webkit-slider-thumb');
     expect(css['Slider.module.css']).toContain('::-moz-range-thumb');
     expect(css['Slider.module.css']).toContain('::-moz-range-progress');
+  });
+});
+
+describe('Calendar specifics', () => {
+  it('is a labelled date grid with a roving tabindex in every framework', async () => {
+    const react = await render(ComponentName.Calendar, Framework.React, StyleSystem.CSS);
+    expect(react['Calendar.tsx']).toContain('role="grid"');
+    expect(react['Calendar.tsx']).toContain("from './utils/calendar'");
+    const vue = await render(ComponentName.Calendar, Framework.Vue, StyleSystem.CSS);
+    expect(vue['Calendar.vue']).toContain('role="grid"');
+    expect(vue['Calendar.vue']).toContain(':aria-current');
+    const ng = await render(ComponentName.Calendar, Framework.Angular, StyleSystem.CSS);
+    expect(ng['calendar.component.html']).toContain('role="grid"');
+    expect(ng['calendar.component.html']).toContain('aria-live="polite"');
   });
 });

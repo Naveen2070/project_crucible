@@ -1,0 +1,198 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  addDays,
+  addMonths,
+  clampDate,
+  formatDayLabel,
+  formatMonthTitle,
+  getMonthGrid,
+  getWeekdayLabels,
+  isDateDisabled,
+  isSameDay,
+  isSameMonth,
+  moveFocusDate,
+  startOfDay,
+  startOfMonth,
+  type DateConstraints,
+  type WeekStart,
+} from './utils/calendar';
+
+export type CalendarSize = {{> shared/size-types}};
+
+interface CalendarCell {
+  key: string;
+  date: Date;
+  day: number;
+  label: string;
+  selected: boolean;
+  today: boolean;
+  outside: boolean;
+  disabled: boolean;
+  hidden: boolean;
+  tab: boolean;
+}
+
+
+const SIZE_CLASSES: Record<CalendarSize, string> = {
+  sm: '[--c:2rem] text-[0.8125rem]',
+  md: '[--c:2.5rem] text-sm',
+  lg: '[--c:3rem] text-base',
+};
+const ROOT =
+  'inline-block box-border p-3 border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] font-[family-name:var(--font-family)]';
+const CELL =
+  'inline-flex items-center justify-center box-border w-[var(--c)] h-[var(--c)] p-0 border border-transparent rounded-[var(--radius-md)] bg-transparent leading-none cursor-pointer transition-colors hover:bg-[var(--color-secondary)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+const DAY =
+  CELL +
+  ' data-[outside]:text-[var(--color-text-muted)] data-[today]:border-[var(--color-primary)] data-[selected]:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[selected]:text-white data-[selected]:font-semibold data-[selected]:hover:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]';
+
+let nextId = 0;
+
+const dateKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+@Component({
+  selector: 'app-calendar',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './calendar.component.html',
+})
+export class CalendarComponent {
+  /** Selected date (use with [(value)]) */
+  readonly value = model<Date | null>(null);
+  /** Visible month (use with [(month)]); follows the selection when unset */
+  readonly month = model<Date | null>(null);
+  readonly min = input<Date | null>(null);
+  readonly max = input<Date | null>(null);
+  /** Return true for dates that can't be picked */
+  readonly isDateDisabled = input<((date: Date) => boolean) | null>(null);
+  /** 0 = Sunday … 6 = Saturday */
+  readonly weekStartsOn = input<WeekStart>(0);
+  /** BCP 47 tag used for month and weekday names; defaults to the browser's */
+  readonly locale = input<string | undefined>(undefined);
+  readonly size = input<CalendarSize>('md');
+  readonly disabled = input(false);
+  readonly showOutsideDays = input(true);
+  readonly previousLabel = input('Previous month');
+  readonly nextLabel = input('Next month');
+
+  readonly rootClasses = computed(() => `${ROOT} ${SIZE_CLASSES[this.size()]}`);
+  readonly cellClasses = CELL;
+  readonly dayClasses = DAY;
+  readonly titleId = `calendar-title-${nextId++}`;
+  private readonly today = startOfDay(new Date());
+  private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');
+  private readonly injector = inject(Injector);
+  private readonly focusDate = signal<Date | null>(null);
+
+  private readonly constraints = computed<DateConstraints>(() => ({
+    min: this.min(),
+    max: this.max(),
+    isDisabled: this.isDateDisabled() ?? undefined,
+  }));
+  private readonly view = computed(() => startOfMonth(this.month() ?? this.value() ?? this.today));
+  private readonly active = computed(() => this.focusDate() ?? clampDate(this.value() ?? this.today, this.constraints()));
+
+  readonly title = computed(() => formatMonthTitle(this.view(), this.locale()));
+  readonly weekdays = computed(() => getWeekdayLabels(this.locale(), this.weekStartsOn()));
+  readonly prevDisabled = computed(() => {
+    const min = this.min();
+    return this.disabled() || (!!min && addDays(this.view(), -1) < startOfDay(min));
+  });
+  readonly nextDisabled = computed(() => {
+    const max = this.max();
+    return this.disabled() || (!!max && addMonths(this.view(), 1) > startOfDay(max));
+  });
+
+  readonly rows = computed(() => {
+    const view = this.view();
+    const constraints = this.constraints();
+    const locale = this.locale();
+    const selected = this.value();
+    const weeks = getMonthGrid(view, this.weekStartsOn());
+    // The tab stop is the focus date when it is on screen, otherwise the first enabled day of the month.
+    const active = this.active();
+    const tabDate = isSameMonth(active, view)
+      ? active
+      : weeks.flat().find((d) => isSameMonth(d, view) && !isDateDisabled(d, constraints));
+    return weeks.map((week) => ({
+      key: dateKey(week[0]),
+      cells: week.map<CalendarCell>((date) => {
+        const outside = !isSameMonth(date, view);
+        return {
+          key: dateKey(date),
+          date,
+          day: date.getDate(),
+          label: formatDayLabel(date, locale),
+          selected: isSameDay(date, selected),
+          today: isSameDay(date, this.today),
+          outside,
+          disabled: this.disabled() || isDateDisabled(date, constraints),
+          hidden: outside && !this.showOutsideDays(),
+          tab: !!tabDate && isSameDay(date, tabDate),
+        };
+      }),
+    }));
+  });
+
+  constructor() {
+    // An external change of the selection (e.g. a form reset) moves the roving focus with it.
+    effect(() => {
+      const value = this.value();
+      if (value) untracked(() => this.focusDate.set(value));
+    });
+  }
+
+  choose(date: Date) {
+    if (this.disabled() || isDateDisabled(date, this.constraints())) return;
+    this.value.set(date);
+    this.focusDate.set(date);
+    this.showMonth(date);
+  }
+
+  step(delta: number) {
+    this.showMonth(addMonths(this.view(), delta));
+    this.focusDate.set(clampDate(addMonths(this.active(), delta), this.constraints()));
+  }
+
+  setFocus(date: Date) {
+    this.focusDate.set(date);
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    if (this.disabled()) return;
+    const next = moveFocusDate(this.active(), event.key, {
+      weekStartsOn: this.weekStartsOn(),
+      shift: event.shiftKey,
+      ...this.constraints(),
+    });
+    if (!next) return;
+    event.preventDefault();
+    this.focusDate.set(next);
+    this.showMonth(next);
+    afterNextRender(
+      () => this.grid()?.nativeElement.querySelector<HTMLButtonElement>(`[data-date="${dateKey(next)}"]`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  private showMonth(date: Date) {
+    const first = startOfMonth(date);
+    if (!isSameMonth(first, this.view())) this.month.set(first);
+  }
+}

@@ -1,0 +1,210 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+{{> react/styles-import}}
+import {
+  addDays,
+  addMonths,
+  clampDate,
+  formatDayLabel,
+  formatMonthTitle,
+  getMonthGrid,
+  getWeekdayLabels,
+  isDateDisabled,
+  isSameDay,
+  isSameMonth,
+  moveFocusDate,
+  startOfDay,
+  startOfMonth,
+  type WeekStart,
+} from './utils/calendar';
+
+export type CalendarSize = {{> shared/size-types}};
+
+export interface CalendarProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {
+  /** Selected date (controlled). Leave undefined to let the calendar keep its own selection. */
+  value?: Date | null;
+  defaultValue?: Date | null;
+  onValueChange?: (date: Date) => void;
+  /** Visible month (controlled). Any date in the month will do. */
+  month?: Date;
+  defaultMonth?: Date;
+  onMonthChange?: (month: Date) => void;
+  min?: Date;
+  max?: Date;
+  /** Return true for dates that can't be picked */
+  isDateDisabled?: (date: Date) => boolean;
+  /** 0 = Sunday … 6 = Saturday */
+  weekStartsOn?: WeekStart;
+  /** BCP 47 tag used for month and weekday names; defaults to the browser's */
+  locale?: string;
+  size?: CalendarSize;
+  disabled?: boolean;
+  showOutsideDays?: boolean;
+  previousLabel?: string;
+  nextLabel?: string;
+}
+
+const dateKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
+  (
+    {
+      value,
+      defaultValue = null,
+      onValueChange,
+      month,
+      defaultMonth,
+      onMonthChange,
+      min,
+      max,
+      isDateDisabled: isDisabledProp,
+      weekStartsOn = 0,
+      locale,
+      size = 'md',
+      disabled = false,
+      showOutsideDays = true,
+      previousLabel = 'Previous month',
+      nextLabel = 'Next month',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+    const titleId = useId();
+    const gridRef = useRef<HTMLTableElement>(null);
+    const shouldFocus = useRef(false);
+    const today = startOfDay(new Date());
+    const constraints = { min, max, isDisabled: isDisabledProp };
+
+    const [innerValue, setInnerValue] = useState<Date | null>(defaultValue);
+    const selected = value !== undefined ? value : innerValue;
+
+    const [innerMonth, setInnerMonth] = useState<Date>(() => startOfMonth(defaultMonth ?? selected ?? today));
+    const view = startOfMonth(month ?? innerMonth);
+
+    const [focusDate, setFocusDate] = useState<Date>(() => clampDate(selected ?? today, constraints));
+
+    const showMonth = (next: Date) => {
+      const first = startOfMonth(next);
+      if (isSameMonth(first, view)) return;
+      if (month === undefined) setInnerMonth(first);
+      onMonthChange?.(first);
+    };
+
+    const choose = (date: Date) => {
+      if (disabled || isDateDisabled(date, constraints)) return;
+      if (value === undefined) setInnerValue(date);
+      onValueChange?.(date);
+      setFocusDate(date);
+      showMonth(date);
+    };
+
+    const step = (delta: number) => {
+      const target = addMonths(view, delta);
+      showMonth(target);
+      setFocusDate(clampDate(addMonths(focusDate, delta), constraints));
+    };
+
+    const onKeyDown = (event: React.KeyboardEvent<HTMLTableElement>) => {
+      if (disabled) return;
+      const next = moveFocusDate(focusDate, event.key, { weekStartsOn, shift: event.shiftKey, ...constraints });
+      if (!next) return;
+      event.preventDefault();
+      shouldFocus.current = true;
+      setFocusDate(next);
+      showMonth(next);
+    };
+
+    useEffect(() => {
+      if (!shouldFocus.current) return;
+      shouldFocus.current = false;
+      gridRef.current?.querySelector<HTMLButtonElement>(`[data-date="${dateKey(focusDate)}"]`)?.focus();
+    }, [focusDate, view]);
+
+    const weeks = getMonthGrid(view, weekStartsOn);
+    const weekdays = getWeekdayLabels(locale, weekStartsOn);
+    // The tab stop is the focus date when it is on screen, otherwise the first enabled day of the month.
+    const tabDate = isSameMonth(focusDate, view)
+      ? focusDate
+      : weeks.flat().find((d) => isSameMonth(d, view) && !isDateDisabled(d, constraints));
+    const prevEnd = addDays(view, -1);
+    const nextStart = addMonths(view, 1);
+
+    return (
+      <div
+        ref={ref}
+        role="group"
+        className={[styles.calendar, styles[`calendar--${size}`], className].filter(Boolean).join(' ')}
+        {...props}
+      >
+        <div className={styles['calendar-header']}>
+          <button
+            type="button"
+            className={styles['calendar-nav']}
+            aria-label={previousLabel}
+            disabled={disabled || (!!min && prevEnd < startOfDay(min))}
+            onClick={() => step(-1)}
+          >
+            <span aria-hidden="true">&lsaquo;</span>
+          </button>
+          <div id={titleId} className={styles['calendar-title']} aria-live="polite">
+            {formatMonthTitle(view, locale)}
+          </div>
+          <button
+            type="button"
+            className={styles['calendar-nav']}
+            aria-label={nextLabel}
+            disabled={disabled || (!!max && nextStart > startOfDay(max))}
+            onClick={() => step(1)}
+          >
+            <span aria-hidden="true">&rsaquo;</span>
+          </button>
+        </div>
+        <table ref={gridRef} role="grid" aria-labelledby={titleId} className={styles['calendar-grid']} onKeyDown={onKeyDown}>
+          <thead>
+            <tr>
+              {weekdays.map((d) => (
+                <th key={d.long} scope="col" abbr={d.long}>
+                  {d.short}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {weeks.map((week) => (
+              <tr key={dateKey(week[0])}>
+                {week.map((day) => {
+                  const outside = !isSameMonth(day, view);
+                  if (outside && !showOutsideDays) return <td key={dateKey(day)} role="gridcell" />;
+                  const isSelected = isSameDay(day, selected);
+                  return (
+                    <td key={dateKey(day)} role="gridcell" aria-selected={isSelected}>
+                      <button
+                        type="button"
+                        className={styles['calendar-day']}
+                        data-date={dateKey(day)}
+                        data-selected={isSelected ? '' : undefined}
+                        data-today={isSameDay(day, today) ? '' : undefined}
+                        data-outside={outside ? '' : undefined}
+                        aria-label={formatDayLabel(day, locale)}
+                        aria-current={isSameDay(day, today) ? 'date' : undefined}
+                        tabIndex={tabDate && isSameDay(day, tabDate) ? 0 : -1}
+                        disabled={disabled || isDateDisabled(day, constraints)}
+                        onFocus={() => setFocusDate(day)}
+                        onClick={() => choose(day)}
+                      >
+                        {day.getDate()}
+                      </button>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  },
+);
+
+Calendar.displayName = 'Calendar';

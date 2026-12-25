@@ -1,0 +1,47 @@
+{
+  "id": "Calendar",
+  "name": "Calendar",
+  "description": "Single-date month grid with full keyboard navigation (WAI-ARIA date grid)",
+  "platforms": [
+    "web"
+  ],
+  "frameworks": [
+    "react",
+    "vue",
+    "angular"
+  ],
+  "styleSystems": [
+    "css",
+    "tailwind",
+    "scss"
+  ],
+  "variants": [],
+  "sizes": [
+    "sm",
+    "md",
+    "lg"
+  ],
+  "states": [
+    "disabled"
+  ],
+  "props": [
+    "value",
+    "month",
+    "min",
+    "max",
+    "isDateDisabled",
+    "weekStartsOn",
+    "locale",
+    "showOutsideDays"
+  ],
+  "prefix": "calendar",
+  "utils": [
+    "calendar"
+  ],
+  "a11y": {
+    "role": "grid",
+    "keyboardNav": true
+  },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}
