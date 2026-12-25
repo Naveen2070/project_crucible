@@ -4,7 +4,7 @@
 >
 > **shadcn for multi-framework teams + automation**
 
-**Current Version:** 1.3.0 | **Last Updated:** 24-12-2026
+**Current Version:** 1.3.1 | **Last Updated:** 25-12-2026
 
 ---
 
@@ -393,6 +393,7 @@ Additional components beyond the current roadmap timeline. Priority re-evaluated
 | 1.2.1   | Template engine performance fix and dependency updates       | ✅ 30-07-2026  |
 | 1.2.2   | React Native kit completion (18 components) + Expo playground | ✅ 29-08-2026  |
 | 1.3.0   | Migration engine                                             | ✅ 24-12-2026 |
+| 1.3.1   | Calendar batch (7 web), 5 React Native components, Angular build fixes, supported-version policy | ✅ 25-12-2026 |
 | 1.4.0   | Studio                                                       | Q2 2027       |
 | 1.5.0   | Ecosystem & examples                                         | Q3 2027       |
 | 2.0.0   | Go binary                                                    | 2028          |

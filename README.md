@@ -515,6 +515,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) befo
 
 | Version | Status    | Description                                                                                    |
 | ------- | --------- | ---------------------------------------------------------------------------------------------- |
+| v1.3.1  | ✅ Stable | Calendar, DatePicker, Combobox, Command, ContextMenu, HoverCard, Stepper; 5 more React Native components; Angular build fixes; supported framework versions |
 | v1.3.0  | ✅ Stable | Migration engine (`upgrade`, `audit`, `restore`), `theme`, Pagination, ToggleGroup, Sheet, Slider |
 | v1.2.2  | ✅ Stable | React Native kit completion - 18 mobile components × NativeWind + StyleSheet, Expo playground |
 | v1.2.1  | ✅ Stable | Template engine performance fix and dependency updates                                         |
