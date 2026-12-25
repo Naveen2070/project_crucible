@@ -30,6 +30,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Supported versions
 
+- `npm run check:compat` generates every component into a throwaway project on each supported
+  version and compiles it (React type-check plus the a11y suite, Vue build, Angular AOT build, React
+  Native type-check plus Jest). A weekly workflow runs it so the support window stays honest.
 - Components are now written and checked against the current release and the one before it: React
   18–19, Vue 3.4–3.5, Angular 21–22, React Native 0.88–0.89. `crucible add` warns and `crucible doctor`
   reports on anything older.

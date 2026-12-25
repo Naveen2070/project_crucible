@@ -72,6 +72,17 @@ npm run audit:parity        # css/scss/tailwind template matrix has no missing h
 npm run build               # No TypeScript errors
 ```
 
+Changed a template? Also confirm it still compiles on every supported framework version
+(the current release and the one before it). It installs real dependencies, so it is slow:
+
+```bash
+npm run check:compat                # whole matrix
+npm run check:compat -- angular     # one framework (or react@18, vue@3.4, ...)
+```
+
+The supported versions live in `src/utils/framework-support.ts`; bump them there when a new
+release ships. CI runs the same check weekly (`.github/workflows/compat.yml`).
+
 ### 4. Commit with Clear Messages
 
 ```bash
