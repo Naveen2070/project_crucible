@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Angular + SCSS: `Button`, `Card`, `Dialog`, `Input`, `Popover`, `Select` and `Toast` referenced a
+  `.css` file the SCSS output never writes, so the Angular build failed.
+- Angular + Tailwind: `Table` templates referenced members that did not exist (sort icon, page range,
+  selection) and `Toast` had no matching TypeScript. Both now compile.
+- Angular + SCSS `Table` was missing the `pageStart`, `pageEnd` and `totalItems` getters.
+- React 18: `Checkbox` no longer assigns to a read-only ref type.
+- React Native: refs are typed with `ComponentRef<typeof View>` (and `Text`/`TextInput`), which
+  compiles on current `react-native` types.
+
+### Supported versions
+
+- Components are now written and checked against the current release and the one before it: React
+  18–19, Vue 3.4–3.5, Angular 21–22, React Native 0.87–0.88. `crucible add` warns and `crucible doctor`
+  reports on anything older.
+
 ### Added
 
 - `Calendar` (React, Vue, Angular; CSS, SCSS and Tailwind): a single-date month grid following the

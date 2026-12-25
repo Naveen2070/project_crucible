@@ -85,7 +85,7 @@ npx crucible add Button
 
 | Feature                   | Description                                                  |
 | ------------------------- | ------------------------------------------------------------ |
-| **Multi-Framework**       | React, Vue 3.5+, Angular, and React Native (Beta)            |
+| **Multi-Framework**       | React 18–19, Vue 3.4–3.5, Angular 21–22, and React Native 0.87–0.88 (Beta) |
 | **Style Systems**         | CSS/SCSS Modules, Tailwind v4, NativeWind, and StyleSheet    |
 | **Theme Presets**         | Built-in `minimal` and `soft` with deep merge                |
 | **Dark Mode**             | Automatic OKLCH-based perceptually uniform derivation        |
@@ -433,8 +433,18 @@ the way — **zero runtime footprint** in your shipped bundle.
 | ---------------- | :--------: | :--------: |
 | React Native     |     ✅     |     ✅     |
 
-Generated Vue components use the native `useId()` composable (**Vue 3.5+**) for stable element IDs;
-on older Vue the CLI emits a deprecated fallback and warns you to upgrade.
+**Supported versions** — the current release and the one before it:
+
+| Framework    | Supported     |
+| ------------ | ------------- |
+| React        | 18 – 19       |
+| Vue          | 3.4 – 3.5     |
+| Angular      | 21 – 22       |
+| React Native | 0.87 – 0.88   |
+
+`crucible add` warns and `crucible doctor` reports when your project is on an older version. Generated
+Vue components use the native `useId()` composable on Vue 3.5+; on Vue 3.4 the CLI emits a compatible
+fallback automatically.
 
 </details>
 
