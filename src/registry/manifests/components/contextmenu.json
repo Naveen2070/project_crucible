@@ -1,0 +1,17 @@
+{
+  "id": "ContextMenu",
+  "name": "ContextMenu",
+  "description": "Right-click (or Shift+F10 / Menu key) menu of actions with keyboard navigation and type-ahead",
+  "platforms": ["web"],
+  "frameworks": ["react", "vue", "angular"],
+  "styleSystems": ["css", "tailwind", "scss"],
+  "variants": [],
+  "sizes": ["sm", "md", "lg"],
+  "states": ["open", "closed"],
+  "props": ["items", "onSelect", "label", "disabled", "onOpenChange"],
+  "prefix": "contextmenu",
+  "utils": ["context-menu", "combobox", "nav-keys", "typeahead", "dismiss", "portal"],
+  "a11y": { "role": "menu", "keyboardNav": true },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

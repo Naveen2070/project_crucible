@@ -1,0 +1,50 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { ContextMenuComponent } from './contextmenu.component';
+
+const ITEMS = [
+  { value: 'copy', label: 'Copy', shortcut: '⌘C' },
+  { value: 'paste', label: 'Paste', shortcut: '⌘V' },
+  { value: 'rename', label: 'Rename…' },
+  { type: 'separator' as const },
+  { value: 'archive', label: 'Archive', disabled: true },
+  { value: 'delete', label: 'Delete', shortcut: '⌫', destructive: true },
+];
+
+const meta: Meta<ContextMenuComponent> = {
+  title: 'Crucible/ContextMenu',
+  component: ContextMenuComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { items: ITEMS, size: 'md', disabled: false, label: 'Context menu' },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    disabled: { control: 'boolean' },
+    label: { control: 'text' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<ContextMenuComponent>;
+
+const template = `
+  <app-contextmenu [items]="items" [size]="size" [disabled]="disabled" [label]="label" (select)="last = $event.label">
+    <div tabindex="0" style="display: grid; place-items: center; height: 220px; border: 2px dashed var(--color-border); border-radius: 12px; color: var(--color-text-muted); font-family: var(--font-family)">
+      Right-click here (or focus and press Shift+F10)
+    </div>
+    <p style="margin-top: 12px; font-size: 14px">Last action: \{{ last ?? 'none' }}</p>
+  </app-contextmenu>
+`;
+
+export const Default: Story = {
+  render: (args) => ({ props: { ...args, last: null }, template }),
+};
+
+export const Small: Story = {
+  args: { size: 'sm' },
+  render: (args) => ({ props: { ...args, last: null }, template }),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: (args) => ({ props: { ...args, last: null }, template }),
+};

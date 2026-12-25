@@ -77,6 +77,7 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'DatePicker', sig: 'aria-haspopup' },
   { name: 'Combobox', sig: 'aria-autocomplete' },
   { name: 'Command', sig: 'aria-activedescendant' },
+  { name: 'ContextMenu', sig: 'role="menuitem"' },
 ];
 
 function runCLI(args: string): string {

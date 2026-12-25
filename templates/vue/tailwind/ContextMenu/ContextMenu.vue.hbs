@@ -1,0 +1,192 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { isSeparator, menuActions, placeMenu, type MenuAction, type MenuEntry } from './utils/context-menu';
+import { firstEnabled, moveActive } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createTypeahead } from './utils/typeahead';
+import { createDismiss } from './utils/dismiss';
+
+export type { MenuAction, MenuEntry } from './utils/context-menu';
+export type ContextMenuSize = {{> shared/size-types}};
+
+
+const SIZE_CLASSES: Record<ContextMenuSize, string> = {
+  sm: '[--row:1.75rem] text-[0.8125rem]',
+  md: '[--row:2rem] text-sm',
+  lg: '[--row:2.5rem] text-base',
+};
+const MENU =
+  'fixed z-[1100] box-border min-w-48 p-1 border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] focus:outline-none';
+const ITEM =
+  'flex items-center justify-between gap-4 box-border min-h-[var(--row)] px-3 rounded-[var(--radius-md)] cursor-pointer select-none focus:outline-none data-[active]:bg-[var(--color-secondary)] focus-visible:bg-[var(--color-secondary)] data-[destructive]:text-[var(--color-destructive)] aria-disabled:opacity-45 aria-disabled:cursor-not-allowed';
+
+interface Props {
+  /** Actions and `{ type: 'separator' }` dividers */
+  items: MenuEntry[];
+  size?: ContextMenuSize;
+  /** Leaves the browser's own menu in place */
+  disabled?: boolean;
+  /** Accessible name for the menu */
+  label?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  size: 'md',
+  disabled: false,
+  label: 'Context menu',
+});
+
+const emit = defineEmits<{ select: [item: MenuAction]; 'open-change': [open: boolean] }>();
+
+/**
+ * Wrap the area that owns the menu. Right-click opens it at the pointer; with the keyboard,
+ * Shift+F10 or the Menu key on a focused element inside the area does the same.
+ */
+const menuRef = ref<HTMLElement | null>(null);
+const point = ref<{ x: number; y: number } | null>(null);
+const active = ref(-1);
+const open = computed(() => point.value !== null);
+const actions = computed(() => menuActions(props.items));
+const rows = computed(() => {
+  let index = -1;
+  return props.items.map((entry, position) =>
+    isSeparator(entry) ? { key: `sep-${position}`, separator: true as const } : { key: entry.value, separator: false as const, entry, index: ++index },
+  );
+});
+
+const typeahead = createTypeahead();
+let opener: HTMLElement | null = null;
+let stopDismiss: (() => void) | null = null;
+
+const release = () => {
+  stopDismiss?.();
+  stopDismiss = null;
+  window.removeEventListener('resize', onAway);
+  window.removeEventListener('blur', onAway);
+  window.removeEventListener('scroll', onAway, true);
+};
+
+const close = (restoreFocus: boolean) => {
+  const target = opener;
+  point.value = null;
+  emit('open-change', false);
+  if (restoreFocus) target?.focus?.();
+};
+function onAway() {
+  if (open.value) close(false);
+}
+
+const onContextMenu = (event: MouseEvent) => {
+  if (props.disabled || event.defaultPrevented) return;
+  event.preventDefault();
+  opener = document.activeElement as HTMLElement | null;
+  typeahead.reset();
+  const wasOpen = open.value;
+  point.value = { x: event.clientX, y: event.clientY };
+  active.value = firstEnabled(actions.value);
+  if (!wasOpen) emit('open-change', true);
+  else place();
+};
+
+const place = async () => {
+  await nextTick();
+  const menu = menuRef.value;
+  if (!menu || !point.value) return;
+  const rect = menu.getBoundingClientRect();
+  const { x, y } = placeMenu(point.value, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight });
+  menu.style.left = `${x}px`;
+  menu.style.top = `${y}px`;
+  menu.style.visibility = 'visible';
+  focusActive();
+};
+
+const focusActive = () => {
+  const node = menuRef.value?.querySelector<HTMLElement>(`[data-index="${active.value}"]`);
+  (node ?? menuRef.value)?.focus();
+};
+
+watch(open, async (isOpen) => {
+  release();
+  if (!isOpen) return;
+  await nextTick();
+  if (!menuRef.value) return;
+  stopDismiss = createDismiss(menuRef.value, () => close(true), { escape: true, outsidePress: true });
+  window.addEventListener('resize', onAway);
+  window.addEventListener('blur', onAway);
+  window.addEventListener('scroll', onAway, true);
+  place();
+});
+onBeforeUnmount(release);
+
+watch(active, async () => {
+  if (!open.value) return;
+  await nextTick();
+  focusActive();
+});
+
+const choose = (item: MenuAction) => {
+  if (item.disabled) return;
+  emit('select', item);
+  close(true);
+};
+
+const onKeydown = (event: KeyboardEvent) => {
+  const intent = navIntent(event.key);
+  if (intent === 'next' || intent === 'prev') {
+    event.preventDefault();
+    active.value = moveActive(actions.value, active.value, intent);
+  } else if (intent === 'first') {
+    event.preventDefault();
+    active.value = firstEnabled(actions.value);
+  } else if (intent === 'last') {
+    event.preventDefault();
+    active.value = moveActive(actions.value, actions.value.length, 'prev', false);
+  } else if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault();
+    if (actions.value[active.value]) choose(actions.value[active.value]);
+  } else if (event.key === 'Tab') {
+    event.preventDefault();
+    close(true);
+  } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const next = typeahead.match(event.key, actions.value.map((a) => (a.disabled ? null : a.label)), active.value);
+    if (next >= 0) active.value = next;
+  }
+};
+</script>
+
+<template>
+  <div @contextmenu="onContextMenu">
+    <slot />
+    <Teleport to="body">
+      <div
+        v-if="open"
+        ref="menuRef"
+        role="menu"
+        tabindex="-1"
+        :aria-label="label"
+        :class="[MENU, SIZE_CLASSES[size]]"
+        :style="{ left: `${point!.x}px`, top: `${point!.y}px`, visibility: 'hidden' }"
+        @keydown="onKeydown"
+      >
+        <template v-for="row in rows" :key="row.key">
+          <div v-if="row.separator" role="separator" class="h-px -mx-1 my-1 bg-[var(--color-border)]" />
+          <div
+            v-else
+            role="menuitem"
+            :tabindex="row.index === active ? 0 : -1"
+            :class="ITEM"
+            :data-index="row.index"
+            :data-active="row.index === active ? '' : undefined"
+            :data-destructive="row.entry.destructive ? '' : undefined"
+            :aria-disabled="row.entry.disabled || undefined"
+            @mousemove="!row.entry.disabled && (active = row.index)"
+            @click="choose(row.entry)"
+          >
+            <span>\{{ row.entry.label }}</span>
+            <kbd v-if="row.entry.shortcut" class="flex-none text-xs tracking-wide text-[var(--color-text-muted)] font-[inherit]" aria-hidden="true">\{{ row.entry.shortcut }}</kbd>
+          </div>
+        </template>
+      </div>
+    </Teleport>
+  </div>
+</template>

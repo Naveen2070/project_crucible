@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command, ComponentName.ContextMenu])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -185,5 +185,20 @@ describe('Command specifics', () => {
     const ng = await render(ComponentName.Command, Framework.Angular, StyleSystem.CSS);
     expect(ng['command.component.html']).toContain('aria-expanded="true"');
     expect(ng['command.component.html']).toContain('role="option"');
+  });
+});
+
+describe('ContextMenu specifics', () => {
+  it('is a role=menu opened from the contextmenu event in every framework', async () => {
+    const react = await render(ComponentName.ContextMenu, Framework.React, StyleSystem.CSS);
+    expect(react['ContextMenu.tsx']).toContain('role="menu"');
+    expect(react['ContextMenu.tsx']).toContain('role="menuitem"');
+    expect(react['ContextMenu.tsx']).toContain("from './utils/context-menu'");
+    const vue = await render(ComponentName.ContextMenu, Framework.Vue, StyleSystem.CSS);
+    expect(vue['ContextMenu.vue']).toContain('@contextmenu');
+    expect(vue['ContextMenu.vue']).toContain('role="menuitem"');
+    const ng = await render(ComponentName.ContextMenu, Framework.Angular, StyleSystem.CSS);
+    expect(ng['contextmenu.component.html']).toContain('(contextmenu)');
+    expect(ng['contextmenu.component.html']).toContain('role="menuitem"');
   });
 });

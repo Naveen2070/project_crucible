@@ -1,0 +1,46 @@
+{{> react/stories-header usesState=true usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    disabled: { control: 'boolean' },
+    label: { control: 'text' },
+  },
+{{> react/stories-footer}}
+
+const ITEMS = [
+  { value: 'copy', label: 'Copy', shortcut: '⌘C' },
+  { value: 'paste', label: 'Paste', shortcut: '⌘V' },
+  { value: 'rename', label: 'Rename…' },
+  { type: 'separator' as const },
+  { value: 'archive', label: 'Archive', disabled: true },
+  { value: 'delete', label: 'Delete', shortcut: '⌫', destructive: true },
+];
+
+const Area = (args: React.ComponentProps<typeof ContextMenu>) => {
+  const [last, setLast] = useState<string | null>(null);
+  return (
+    <ContextMenu {...args} onSelect={(item) => setLast(item.label)}>
+      <div
+        tabIndex={0}
+        style=\{{ display: 'grid', placeItems: 'center', height: 220, border: '2px dashed var(--color-border)', borderRadius: 12, color: 'var(--color-text-muted)', fontFamily: 'var(--font-family)' }}
+      >
+        Right-click here (or focus and press Shift+F10)
+      </div>
+      <p style=\{{ marginTop: 12, fontSize: 14 }}>Last action: {last ?? 'none'}</p>
+    </ContextMenu>
+  );
+};
+
+export const Default: Story = {
+  args: { items: ITEMS },
+  render: (args) => <Area {...args} />,
+};
+
+export const Small: Story = {
+  args: { items: ITEMS, size: 'sm' },
+  render: (args) => <Area {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { items: ITEMS, disabled: true },
+  render: (args) => <Area {...args} />,
+};

@@ -1,0 +1,184 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+{{> react/styles-import}}
+import { isSeparator, menuActions, placeMenu, type MenuAction, type MenuEntry } from './utils/context-menu';
+import { firstEnabled, moveActive } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createTypeahead } from './utils/typeahead';
+import { createDismiss } from './utils/dismiss';
+import { getPortalRoot } from './utils/portal';
+
+export type { MenuAction, MenuEntry } from './utils/context-menu';
+export type ContextMenuSize = {{> shared/size-types}};
+
+export interface ContextMenuProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'onSelect'> {
+  /** Actions and `{ type: 'separator' }` dividers */
+  items: MenuEntry[];
+  /** Called with the chosen action (Enter, Space or click) */
+  onSelect?: (item: MenuAction) => void;
+  onOpenChange?: (open: boolean) => void;
+  size?: ContextMenuSize;
+  /** Leaves the browser's own menu in place */
+  disabled?: boolean;
+  /** Accessible name for the menu */
+  label?: string;
+}
+
+/**
+ * Wraps the area that owns the menu. Right-click opens it at the pointer; with the keyboard,
+ * Shift+F10 or the Menu key on a focused element inside the area does the same.
+ */
+export const ContextMenu = React.forwardRef<HTMLDivElement, ContextMenuProps>(
+  ({ items, onSelect, onOpenChange, size = 'md', disabled = false, label = 'Context menu', children, ...props }, ref) => {
+    const menuRef = useRef<HTMLDivElement>(null);
+    const opener = useRef<HTMLElement | null>(null);
+    const typeahead = useRef(createTypeahead());
+    const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
+    const [active, setActive] = useState(-1);
+    const open = point !== null;
+    const actions = menuActions(items);
+
+    const setOpen = (next: boolean) => {
+      if (!next) setPoint(null);
+      onOpenChange?.(next);
+    };
+
+    const close = (restoreFocus: boolean) => {
+      const target = opener.current;
+      setOpen(false);
+      if (restoreFocus) target?.focus?.();
+    };
+
+    const onContextMenu = (event: React.MouseEvent<HTMLDivElement>) => {
+      props.onContextMenu?.(event);
+      // Events from the portaled menu bubble through the React tree: a right-click on it is not a new open.
+      if (menuRef.current?.contains(event.target as Node)) {
+        event.preventDefault();
+        return;
+      }
+      if (disabled || event.defaultPrevented) return;
+      event.preventDefault();
+      opener.current = document.activeElement as HTMLElement | null;
+      typeahead.current.reset();
+      setPoint({ x: event.clientX, y: event.clientY });
+      setActive(firstEnabled(actions));
+      onOpenChange?.(true);
+    };
+
+    // Position before paint so the menu never flashes at the wrong spot.
+    useLayoutEffect(() => {
+      const menu = menuRef.current;
+      if (!menu || !point) return;
+      const rect = menu.getBoundingClientRect();
+      const { x, y } = placeMenu(point, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight });
+      menu.style.left = `${x}px`;
+      menu.style.top = `${y}px`;
+      menu.style.visibility = 'visible';
+    }, [point]);
+
+    useEffect(() => {
+      const menu = menuRef.current;
+      if (!menu) return;
+      const stop = createDismiss(menu, () => close(true), { escape: true, outsidePress: true });
+      const onScroll = () => close(false);
+      window.addEventListener('resize', onScroll);
+      window.addEventListener('blur', onScroll);
+      window.addEventListener('scroll', onScroll, true);
+      return () => {
+        stop();
+        window.removeEventListener('resize', onScroll);
+        window.removeEventListener('blur', onScroll);
+        window.removeEventListener('scroll', onScroll, true);
+      };
+    }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    // Roving focus: the active item holds focus.
+    useEffect(() => {
+      if (!open) return;
+      const node = menuRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`);
+      (node ?? menuRef.current)?.focus();
+    }, [open, active]);
+
+    const choose = (item: MenuAction) => {
+      if (item.disabled) return;
+      onSelect?.(item);
+      close(true);
+    };
+
+    const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      const intent = navIntent(event.key);
+      if (intent === 'next' || intent === 'prev') {
+        event.preventDefault();
+        setActive(moveActive(actions, active, intent));
+      } else if (intent === 'first') {
+        event.preventDefault();
+        setActive(firstEnabled(actions));
+      } else if (intent === 'last') {
+        event.preventDefault();
+        setActive(moveActive(actions, actions.length, 'prev', false));
+      } else if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        if (actions[active]) choose(actions[active]);
+      } else if (event.key === 'Tab') {
+        event.preventDefault();
+        close(true);
+      } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        const next = typeahead.current.match(event.key, actions.map((a) => (a.disabled ? null : a.label)), active);
+        if (next >= 0) setActive(next);
+      }
+    };
+
+    let index = -1;
+    const menu = open
+      ? createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            tabIndex={-1}
+            aria-label={label}
+            className={[styles.contextmenu, styles[`contextmenu--${size}`]].join(' ')}
+            style=\{{ left: point!.x, top: point!.y, visibility: 'hidden' }}
+            onKeyDown={onKeyDown}
+          >
+            {items.map((entry, position) => {
+              if (isSeparator(entry)) {
+                return <div key={`sep-${position}`} role="separator" className={styles['contextmenu-separator']} />;
+              }
+              const itemIndex = ++index;
+              return (
+                <div
+                  key={entry.value}
+                  role="menuitem"
+                  tabIndex={itemIndex === active ? 0 : -1}
+                  className={styles['contextmenu-item']}
+                  data-index={itemIndex}
+                  data-active={itemIndex === active ? '' : undefined}
+                  data-destructive={entry.destructive ? '' : undefined}
+                  aria-disabled={entry.disabled || undefined}
+                  onMouseMove={() => !entry.disabled && setActive(itemIndex)}
+                  onClick={() => choose(entry)}
+                >
+                  <span>{entry.label}</span>
+                  {entry.shortcut && (
+                    <kbd className={styles['contextmenu-shortcut']} aria-hidden="true">
+                      {entry.shortcut}
+                    </kbd>
+                  )}
+                </div>
+              );
+            })}
+          </div>,
+          getPortalRoot(),
+        )
+      : null;
+
+    return (
+      <div ref={ref} {...props} onContextMenu={onContextMenu}>
+        {children}
+        {menu}
+      </div>
+    );
+  },
+);
+
+ContextMenu.displayName = 'ContextMenu';

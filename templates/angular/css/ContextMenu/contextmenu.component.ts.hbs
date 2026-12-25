@@ -1,0 +1,173 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { isSeparator, menuActions, placeMenu, type MenuAction, type MenuEntry } from './utils/context-menu';
+import { firstEnabled, moveActive } from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createTypeahead } from './utils/typeahead';
+import { createDismiss } from './utils/dismiss';
+import { getPortalRoot } from './utils/portal';
+
+export type { MenuAction, MenuEntry } from './utils/context-menu';
+export type ContextMenuSize = {{> shared/size-types}};
+
+/**
+ * Wrap the area that owns the menu. Right-click opens it at the pointer; with the keyboard,
+ * Shift+F10 or the Menu key on a focused element inside the area does the same.
+ */
+@Component({
+  selector: 'app-contextmenu',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './contextmenu.component.html',
+  styleUrls: ['./contextmenu.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class ContextMenuComponent {
+  /** Actions and `{ type: 'separator' }` dividers */
+  readonly items = input<MenuEntry[]>([]);
+  readonly size = input<ContextMenuSize>('md');
+  /** Leaves the browser's own menu in place */
+  readonly disabled = input(false);
+  /** Accessible name for the menu */
+  readonly label = input('Context menu');
+  /** Emits the chosen action (Enter, Space or click) */
+  readonly select = output<MenuAction>();
+  readonly openChange = output<boolean>();
+
+  readonly point = signal<{ x: number; y: number } | null>(null);
+  readonly active = signal(-1);
+  readonly open = computed(() => this.point() !== null);
+
+  private readonly actions = computed(() => menuActions(this.items()));
+  readonly rows = computed(() => {
+    let index = -1;
+    return this.items().map((entry, position) =>
+      isSeparator(entry)
+        ? { key: `sep-${position}`, separator: true as const, entry: null, index: -1 }
+        : { key: entry.value, separator: false as const, entry, index: ++index },
+    );
+  });
+
+  private readonly menu = viewChild<ElementRef<HTMLElement>>('menu');
+  private readonly typeahead = createTypeahead();
+  private opener: HTMLElement | null = null;
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    let cleanup: (() => void) | null = null;
+    destroyRef.onDestroy(() => cleanup?.());
+
+    // Move the menu to <body> (out of clipping / transformed ancestors) and listen for dismissal.
+    effect(() => {
+      const menu = this.menu()?.nativeElement;
+      cleanup?.();
+      cleanup = null;
+      if (!menu) return;
+      getPortalRoot(menu.ownerDocument).appendChild(menu);
+      const stop = createDismiss(menu, () => this.close(true), { escape: true, outsidePress: true });
+      const away = () => this.close(false);
+      window.addEventListener('resize', away);
+      window.addEventListener('blur', away);
+      window.addEventListener('scroll', away, true);
+      cleanup = () => {
+        stop();
+        window.removeEventListener('resize', away);
+        window.removeEventListener('blur', away);
+        window.removeEventListener('scroll', away, true);
+      };
+    });
+
+    // Position before the user sees it, then hand focus to the active item.
+    effect(() => {
+      const menu = this.menu()?.nativeElement;
+      const point = this.point();
+      if (!menu || !point) return;
+      queueMicrotask(() => {
+        const rect = menu.getBoundingClientRect();
+        const { x, y } = placeMenu(point, { width: rect.width, height: rect.height }, { width: window.innerWidth, height: window.innerHeight });
+        menu.style.left = `${x}px`;
+        menu.style.top = `${y}px`;
+        menu.style.visibility = 'visible';
+        this.focusActive();
+      });
+    });
+
+    effect(() => {
+      this.active();
+      if (untracked(() => this.open())) queueMicrotask(() => this.focusActive());
+    });
+  }
+
+  private focusActive() {
+    const menu = this.menu()?.nativeElement;
+    const node = menu?.querySelector<HTMLElement>(`[data-index="${this.active()}"]`);
+    (node ?? menu)?.focus();
+  }
+
+  close(restoreFocus: boolean) {
+    if (!this.open()) return;
+    const target = this.opener;
+    this.point.set(null);
+    this.openChange.emit(false);
+    if (restoreFocus) target?.focus?.();
+  }
+
+  onContextMenu(event: MouseEvent) {
+    if (this.disabled() || event.defaultPrevented) return;
+    event.preventDefault();
+    this.opener = document.activeElement as HTMLElement | null;
+    this.typeahead.reset();
+    const wasOpen = this.open();
+    this.point.set({ x: event.clientX, y: event.clientY });
+    this.active.set(firstEnabled(this.actions()));
+    if (!wasOpen) this.openChange.emit(true);
+  }
+
+  choose(item: MenuAction) {
+    if (item.disabled) return;
+    this.select.emit(item);
+    this.close(true);
+  }
+
+  hover(index: number, item: MenuAction) {
+    if (!item.disabled) this.active.set(index);
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    const actions = this.actions();
+    const intent = navIntent(event.key);
+    if (intent === 'next' || intent === 'prev') {
+      event.preventDefault();
+      this.active.set(moveActive(actions, this.active(), intent));
+    } else if (intent === 'first') {
+      event.preventDefault();
+      this.active.set(firstEnabled(actions));
+    } else if (intent === 'last') {
+      event.preventDefault();
+      this.active.set(moveActive(actions, actions.length, 'prev', false));
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      const item = actions[this.active()];
+      if (item) this.choose(item);
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      this.close(true);
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const next = this.typeahead.match(event.key, actions.map((a) => (a.disabled ? null : a.label)), this.active());
+      if (next >= 0) this.active.set(next);
+    }
+  }
+}

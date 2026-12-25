@@ -1,0 +1,57 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import ContextMenu from './ContextMenu.vue';
+
+const meta: Meta<typeof ContextMenu> = {
+  title: 'Crucible/{{name}}',
+  component: ContextMenu,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    disabled: { control: 'boolean' },
+    label: { control: 'text' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof ContextMenu>;
+
+const ITEMS = [
+  { value: 'copy', label: 'Copy', shortcut: '⌘C' },
+  { value: 'paste', label: 'Paste', shortcut: '⌘V' },
+  { value: 'rename', label: 'Rename…' },
+  { type: 'separator' as const },
+  { value: 'archive', label: 'Archive', disabled: true },
+  { value: 'delete', label: 'Delete', shortcut: '⌫', destructive: true },
+];
+
+const render = (args: Record<string, any>) => ({
+  components: { ContextMenu },
+  setup() {
+    const last = ref<string | null>(null);
+    return { args, last };
+  },
+  template: `
+    <ContextMenu v-bind="args" @select="last = $event.label">
+      <div tabindex="0" style="display: grid; place-items: center; height: 220px; border: 2px dashed var(--color-border); border-radius: 12px; color: var(--color-text-muted); font-family: var(--font-family)">
+        Right-click here (or focus and press Shift+F10)
+      </div>
+      <p style="margin-top: 12px; font-size: 14px">Last action: \{{ last ?? 'none' }}</p>
+    </ContextMenu>
+  `,
+});
+
+export const Default: Story = {
+  args: { items: ITEMS },
+  render,
+};
+
+export const Small: Story = {
+  args: { items: ITEMS, size: 'sm' },
+  render,
+};
+
+export const Disabled: Story = {
+  args: { items: ITEMS, disabled: true },
+  render,
+};

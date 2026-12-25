@@ -1,0 +1,53 @@
+.contextmenu {
+  position: fixed;
+  z-index: {{tokens.componentTokens.contextMenu.zIndex}};
+  box-sizing: border-box;
+  min-width: var(--contextmenu-min-width, {{tokens.componentTokens.contextMenu.minWidth}});
+  padding: var(--contextmenu-padding, {{tokens.componentTokens.contextMenu.padding}});
+  border: 1px solid var(--contextmenu-border, {{tokens.componentTokens.contextMenu.border}});
+  border-radius: var(--contextmenu-radius, {{tokens.componentTokens.contextMenu.radius}});
+  background: var(--contextmenu-bg, {{tokens.componentTokens.contextMenu.background}});
+  color: var(--contextmenu-color, {{tokens.componentTokens.contextMenu.color}});
+  box-shadow: var(--contextmenu-shadow, {{tokens.componentTokens.contextMenu.shadow}});
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  --contextmenu-row: {{tokens.componentTokens.contextMenu.itemHeightMd}};
+}
+
+.contextmenu:focus { outline: none; }
+
+.contextmenu--sm { --contextmenu-row: {{tokens.componentTokens.contextMenu.itemHeightSm}}; font-size: 0.8125rem; }
+.contextmenu--md { font-size: 0.875rem; }
+.contextmenu--lg { --contextmenu-row: {{tokens.componentTokens.contextMenu.itemHeightLg}}; font-size: 1rem; }
+
+.contextmenu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing-unit) * 4);
+  box-sizing: border-box;
+  min-height: var(--contextmenu-row);
+  padding: 0 calc(var(--spacing-unit) * 3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  user-select: none;
+}
+
+.contextmenu-item:focus { outline: none; }
+.contextmenu-item[data-active],
+.contextmenu-item:focus-visible { background: var(--contextmenu-active-bg, {{tokens.componentTokens.contextMenu.activeBg}}); }
+.contextmenu-item[data-destructive] { color: var(--contextmenu-destructive, {{tokens.componentTokens.contextMenu.destructiveColor}}); }
+.contextmenu-item[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+
+.contextmenu-shortcut {
+  flex: none;
+  color: var(--contextmenu-muted, {{tokens.componentTokens.contextMenu.mutedColor}});
+  font-family: inherit;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.contextmenu-separator {
+  height: 1px;
+  margin: calc(var(--spacing-unit) * 1) calc(var(--spacing-unit) * -1);
+  background: var(--contextmenu-border, {{tokens.componentTokens.contextMenu.border}});
+}

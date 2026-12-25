@@ -56,6 +56,7 @@ const COMPONENTS = [
   'DatePicker',
   'Combobox',
   'Command',
+  'ContextMenu',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

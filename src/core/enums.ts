@@ -61,6 +61,7 @@ export const ComponentName = {
   DatePicker: 'DatePicker',
   Combobox: 'Combobox',
   Command: 'Command',
+  ContextMenu: 'ContextMenu',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

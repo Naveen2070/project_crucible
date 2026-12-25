@@ -1,0 +1,39 @@
+<div (contextmenu)="onContextMenu($event)">
+  <ng-content />
+  @if (open()) {
+    <div
+      #menu
+      role="menu"
+      tabindex="-1"
+      [attr.aria-label]="label()"
+      [class]="menuClasses()"
+      [style.left.px]="point()!.x"
+      [style.top.px]="point()!.y"
+      style="visibility: hidden"
+      (keydown)="onKeydown($event)"
+    >
+      @for (row of rows(); track row.key) {
+        @if (row.separator) {
+          <div role="separator" class="h-px -mx-1 my-1 bg-[var(--color-border)]"></div>
+        } @else {
+          <div
+            role="menuitem"
+            [attr.tabindex]="row.index === active() ? 0 : -1"
+            [class]="itemClasses"
+            [attr.data-index]="row.index"
+            [attr.data-active]="row.index === active() ? '' : null"
+            [attr.data-destructive]="row.entry!.destructive ? '' : null"
+            [attr.aria-disabled]="row.entry!.disabled ? true : null"
+            (mousemove)="hover(row.index, row.entry!)"
+            (click)="choose(row.entry!)"
+          >
+            <span>\{{ row.entry!.label }}</span>
+            @if (row.entry!.shortcut) {
+              <kbd class="flex-none text-xs tracking-wide text-[var(--color-text-muted)] font-[inherit]" aria-hidden="true">\{{ row.entry!.shortcut }}</kbd>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+</div>
