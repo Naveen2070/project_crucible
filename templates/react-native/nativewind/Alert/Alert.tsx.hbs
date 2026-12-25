@@ -28,7 +28,7 @@ const VARIANT_CLASSES: Record<AlertVariant, string> = {
 
 // ponytail: title/description/icon carry no color of their own — they inherit `text-*` from the
 // container's className via NativeWind's style inheritance, same pattern as Button.Label.
-export const Alert = React.forwardRef<View, AlertProps>(
+export const Alert = React.forwardRef<React.ComponentRef<typeof View>, AlertProps>(
   ({ variant = 'default', title, closeable = false, onClose, icon, className, children, ...props }, ref) => {
     const cls = [
       'flex-row items-start gap-3 p-3 rounded-md border',

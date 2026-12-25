@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
 // dependency, so BOTH variants render as the linear bar here; `variant` stays in the API so
 // upstream code doesn't need a framework-specific branch. Indeterminate stays a static
 // fixed-width bar — looping it would need an Animated driver (and reduce-motion handling).
-export const Progress = React.forwardRef<View, ProgressProps>(
+export const Progress = React.forwardRef<React.ComponentRef<typeof View>, ProgressProps>(
   ({ value = 0, max = 100, variant = 'linear', size = 'md', label, indeterminate = false, style }, ref) => {
     const clamped = Math.min(Math.max(value, 0), max);
     const pct = max > 0 ? (clamped / max) * 100 : 0;

@@ -86,7 +86,7 @@ export const InputLabel = ({ children, className }: { children: React.ReactNode;
   );
 };
 
-export const InputField = React.forwardRef<TextInput, TextInputProps>(
+export const InputField = React.forwardRef<React.ComponentRef<typeof TextInput>, TextInputProps>(
   ({ className, secureTextEntry, ...props }, ref) => {
     const { id, variant, size, error, editable } = useInputContext();
     const [showPassword, setShowPassword] = useState(false);
@@ -157,7 +157,7 @@ InputField.displayName = 'Input.Field';
 InputError.displayName = 'Input.Error';
 InputHint.displayName = 'Input.Hint';
 {{else}}
-export const Input = React.forwardRef<TextInput, InputProps>(
+export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, InputProps>(
   ({ label, variant = 'default', size = 'md', error, hint, required, id: providedId, className, secureTextEntry, editable, ...props }, ref) => {
     const generatedId = useId();
     const id = providedId || generatedId;

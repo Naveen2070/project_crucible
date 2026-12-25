@@ -49,7 +49,7 @@ export interface SwitchProps extends PressableProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const Switch = React.forwardRef<View, SwitchProps>(
+export const Switch = React.forwardRef<React.ComponentRef<typeof View>, SwitchProps>(
   (
     {
       checked: controlled,

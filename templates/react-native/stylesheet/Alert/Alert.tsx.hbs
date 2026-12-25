@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
 
 // StyleSheet variant sets color directly on each Text (no compound sub-components, so — unlike
 // Button — no context/inheritance trick is needed; every element here is rendered by this file).
-export const Alert = React.forwardRef<View, AlertProps>(
+export const Alert = React.forwardRef<React.ComponentRef<typeof View>, AlertProps>(
   ({ variant = 'default', title, closeable = false, onClose, icon, style, children }, ref) => {
     const variantStyle = variantStyles[variant];
 

@@ -43,7 +43,7 @@ function getInitials(text?: string): string {
     .toUpperCase();
 }
 
-export const Avatar = React.forwardRef<View, AvatarProps>(
+export const Avatar = React.forwardRef<React.ComponentRef<typeof View>, AvatarProps>(
   ({ src, alt = '', fallback, variant = 'circle', size = 'md', className, ...props }, ref) => {
     const [errored, setErrored] = React.useState(false);
     const showImage = Boolean(src) && !errored;

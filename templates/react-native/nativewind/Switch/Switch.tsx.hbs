@@ -38,7 +38,7 @@ export interface SwitchProps extends PressableProps {
   size?: SwitchSize;
 }
 
-export const Switch = React.forwardRef<View, SwitchProps>(
+export const Switch = React.forwardRef<React.ComponentRef<typeof View>, SwitchProps>(
   (
     {
       checked: controlled,

@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
 // ponytail: React Native has no <label>/htmlFor association — pair this label with a control
 // by nesting the control inside it (pressables inherit the press) or by setting
 // accessibilityLabel on the control directly.
-export const Label = React.forwardRef<Text, LabelProps>(
+export const Label = React.forwardRef<React.ComponentRef<typeof Text>, LabelProps>(
   ({ size = 'md', required = false, disabled = false, style, children, ...props }, ref) => {
     const { accessibilityLabel: fromProps } = props;
     const label =

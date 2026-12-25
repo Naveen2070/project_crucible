@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
 
 // ponytail: RN `Text` (unlike `View`) can hold background/padding/radius AND its own text color
 // at once, so — unlike Button — Badge needs no separate container element or inheritance trick.
-export const Badge = React.forwardRef<Text, BadgeProps>(
+export const Badge = React.forwardRef<React.ComponentRef<typeof Text>, BadgeProps>(
   ({ variant = 'default', size = 'md', style, children, ...props }, ref) => {
     return (
       <Text ref={ref} style={[styles.base, variantStyles[variant], sizeStyles[size], style]} {...props}>

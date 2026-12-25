@@ -34,7 +34,7 @@ const SIZE_CLASSES: Record<ProgressSize, string> = {
 // ponytail: 'circular' needs an SVG ring and RN has no SVG primitive without adding a
 // dependency, so BOTH variants render as the linear bar here; `variant` stays in the API so
 // upstream code doesn't need a framework-specific branch.
-export const Progress = React.forwardRef<View, ProgressProps>(
+export const Progress = React.forwardRef<React.ComponentRef<typeof View>, ProgressProps>(
   ({ value = 0, max = 100, variant = 'linear', size = 'md', label, indeterminate = false, className }, ref) => {
     const clamped = Math.min(Math.max(value, 0), max);
     const pct = max > 0 ? (clamped / max) * 100 : 0;

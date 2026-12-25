@@ -30,7 +30,7 @@ export interface TextareaProps extends TextInputProps {
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const DISABLED_STATE = { disabled: true } as const;
 
-export const Textarea = React.forwardRef<TextInput, TextareaProps>(
+export const Textarea = React.forwardRef<React.ComponentRef<typeof TextInput>, TextareaProps>(
   ({ label, variant = 'default', size = 'md', error, hint, required, id: providedId, className, rows, multiline = true, editable, maxLength, ...props }, ref) => {
     const generatedId = useId();
     const id = providedId || generatedId;

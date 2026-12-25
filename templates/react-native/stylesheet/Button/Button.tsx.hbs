@@ -42,7 +42,7 @@ export interface ButtonProps extends PressableProps {
 }
 
 {{#if features.compoundComponents}}
-export const ButtonRoot = React.forwardRef<View, ButtonProps>(
+export const ButtonRoot = React.forwardRef<React.ComponentRef<typeof View>, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading = false, disabled, children, style, ...props }, ref) => {
     const variantStyle = variantStyles[variant];
     const sizeStyle = sizeStyles[size];
@@ -93,7 +93,7 @@ ButtonLabel.displayName = 'Button.Label';
 ButtonSpinner.displayName = 'Button.Spinner';
 ButtonIcon.displayName = 'Button.Icon';
 {{else}}
-export const Button = React.forwardRef<View, ButtonProps>(
+export const Button = React.forwardRef<React.ComponentRef<typeof View>, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading = false, disabled, children, style, ...props }, ref) => {
     const variantStyle = variantStyles[variant];
     const sizeStyle = sizeStyles[size];

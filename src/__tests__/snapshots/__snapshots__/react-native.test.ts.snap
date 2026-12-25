@@ -454,7 +454,7 @@ const VARIANT_CLASSES: Record<AlertVariant, string> = {
 
 // ponytail: title/description/icon carry no color of their own — they inherit \`text-*\` from the
 // container's className via NativeWind's style inheritance, same pattern as Button.Label.
-export const Alert = React.forwardRef<View, AlertProps>(
+export const Alert = React.forwardRef<React.ComponentRef<typeof View>, AlertProps>(
   ({ variant = 'default', title, closeable = false, onClose, icon, className, children, ...props }, ref) => {
     const cls = [
       'flex-row items-start gap-3 p-3 rounded-md border',
@@ -578,7 +578,7 @@ function getInitials(text?: string): string {
     .toUpperCase();
 }
 
-export const Avatar = React.forwardRef<View, AvatarProps>(
+export const Avatar = React.forwardRef<React.ComponentRef<typeof View>, AvatarProps>(
   ({ src, alt = '', fallback, variant = 'circle', size = 'md', className, ...props }, ref) => {
     const [errored, setErrored] = React.useState(false);
     const showImage = Boolean(src) && !errored;
@@ -693,7 +693,7 @@ const SIZE_CLASSES: Record<BadgeSize, string> = {
 
 // ponytail: RN \`Text\` (unlike \`View\`) can hold background/padding/radius AND its own text color
 // at once, so — unlike Button — Badge needs no separate container element or inheritance trick.
-export const Badge = React.forwardRef<Text, BadgeProps>(
+export const Badge = React.forwardRef<React.ComponentRef<typeof Text>, BadgeProps>(
   ({ variant = 'default', size = 'md', className, children, ...props }, ref) => {
     const cls = [
       'self-start rounded-sm font-medium',
@@ -795,7 +795,7 @@ export interface ButtonProps extends PressableProps {
   className?: string;
 }
 
-export const ButtonRoot = React.forwardRef<View, ButtonProps>(
+export const ButtonRoot = React.forwardRef<React.ComponentRef<typeof View>, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading = false, disabled, children, className, ...props }, ref) => {
     const cls = [
       'flex-row items-center justify-center rounded-md active:opacity-80',
@@ -1074,7 +1074,7 @@ export interface CheckboxProps extends PressableProps {
   error?: string;
 }
 
-export const Checkbox = React.forwardRef<View, CheckboxProps>(
+export const Checkbox = React.forwardRef<React.ComponentRef<typeof View>, CheckboxProps>(
   (
     {
       checked: controlled,
@@ -2111,7 +2111,7 @@ export const InputLabel = ({ children, className }: { children: React.ReactNode;
   );
 };
 
-export const InputField = React.forwardRef<TextInput, TextInputProps>(
+export const InputField = React.forwardRef<React.ComponentRef<typeof TextInput>, TextInputProps>(
   ({ className, secureTextEntry, ...props }, ref) => {
     const { id, variant, size, error, editable } = useInputContext();
     const [showPassword, setShowPassword] = useState(false);
@@ -2247,7 +2247,7 @@ const sizeClasses: Record<string, string> = {
 // ponytail: React Native has no <label>/htmlFor association — pair this label with a control
 // by nesting the control inside it (pressables inherit the press) or by setting
 // accessibilityLabel on the control directly.
-export const Label = React.forwardRef<Text, LabelProps>(
+export const Label = React.forwardRef<React.ComponentRef<typeof Text>, LabelProps>(
   ({ size = 'md', required = false, disabled = false, className, children, ...props }, ref) => {
     const { accessibilityLabel: fromProps } = props;
     const label =
@@ -2356,7 +2356,7 @@ const SIZE_CLASSES: Record<ProgressSize, string> = {
 // ponytail: 'circular' needs an SVG ring and RN has no SVG primitive without adding a
 // dependency, so BOTH variants render as the linear bar here; \`variant\` stays in the API so
 // upstream code doesn't need a framework-specific branch.
-export const Progress = React.forwardRef<View, ProgressProps>(
+export const Progress = React.forwardRef<React.ComponentRef<typeof View>, ProgressProps>(
   ({ value = 0, max = 100, variant = 'linear', size = 'md', label, indeterminate = false, className }, ref) => {
     const clamped = Math.min(Math.max(value, 0), max);
     const pct = max > 0 ? (clamped / max) * 100 : 0;
@@ -2656,7 +2656,7 @@ export interface SeparatorProps extends ViewProps {
 // ponytail: RN has no \`separator\` accessibility role, so a plain divider renders as a bare
 // decorative View (no accessibilityRole at all). The labeled mode keeps the container out of
 // the way with accessibilityRole="none" and exposes its text via accessibilityLabel instead.
-export const Separator = React.forwardRef<View, SeparatorProps>(
+export const Separator = React.forwardRef<React.ComponentRef<typeof View>, SeparatorProps>(
   ({ orientation = 'horizontal', decorative = false, label, className, children, ...props }, ref) => {
     const content = label ?? children;
 
@@ -2767,7 +2767,7 @@ const VARIANT_CLASSES: Record<SkeletonVariant, string> = {
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const BUSY_STATE = { busy: true } as const;
 
-export const Skeleton = React.forwardRef<View, SkeletonProps>(
+export const Skeleton = React.forwardRef<React.ComponentRef<typeof View>, SkeletonProps>(
   ({ variant = 'default', width, height, animated = true, className, style, ...props }, ref) => {
     const opacity = useRef(new Animated.Value(1)).current;
     const fillStyle = { opacity };
@@ -2919,7 +2919,7 @@ export interface SwitchProps extends PressableProps {
   size?: SwitchSize;
 }
 
-export const Switch = React.forwardRef<View, SwitchProps>(
+export const Switch = React.forwardRef<React.ComponentRef<typeof View>, SwitchProps>(
   (
     {
       checked: controlled,
@@ -3339,7 +3339,7 @@ export interface TextareaProps extends TextInputProps {
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const DISABLED_STATE = { disabled: true } as const;
 
-export const Textarea = React.forwardRef<TextInput, TextareaProps>(
+export const Textarea = React.forwardRef<React.ComponentRef<typeof TextInput>, TextareaProps>(
   ({ label, variant = 'default', size = 'md', error, hint, required, id: providedId, className, rows, multiline = true, editable, maxLength, ...props }, ref) => {
     const generatedId = useId();
     const id = providedId || generatedId;
@@ -3865,7 +3865,7 @@ const styles = StyleSheet.create({
 
 // StyleSheet variant sets color directly on each Text (no compound sub-components, so — unlike
 // Button — no context/inheritance trick is needed; every element here is rendered by this file).
-export const Alert = React.forwardRef<View, AlertProps>(
+export const Alert = React.forwardRef<React.ComponentRef<typeof View>, AlertProps>(
   ({ variant = 'default', title, closeable = false, onClose, icon, style, children }, ref) => {
     const variantStyle = variantStyles[variant];
 
@@ -3991,7 +3991,7 @@ function getInitials(text?: string): string {
     .toUpperCase();
 }
 
-export const Avatar = React.forwardRef<View, AvatarProps>(
+export const Avatar = React.forwardRef<React.ComponentRef<typeof View>, AvatarProps>(
   ({ src, alt = '', fallback, variant = 'circle', size = 'md', style, ...props }, ref) => {
     const [errored, setErrored] = React.useState(false);
     const showImage = Boolean(src) && !errored;
@@ -4103,7 +4103,7 @@ const styles = StyleSheet.create({
 
 // ponytail: RN \`Text\` (unlike \`View\`) can hold background/padding/radius AND its own text color
 // at once, so — unlike Button — Badge needs no separate container element or inheritance trick.
-export const Badge = React.forwardRef<Text, BadgeProps>(
+export const Badge = React.forwardRef<React.ComponentRef<typeof Text>, BadgeProps>(
   ({ variant = 'default', size = 'md', style, children, ...props }, ref) => {
     return (
       <Text ref={ref} style={[styles.base, variantStyles[variant], sizeStyles[size], style]} {...props}>
@@ -4209,7 +4209,7 @@ export interface ButtonProps extends PressableProps {
   children:  React.ReactNode;
 }
 
-export const ButtonRoot = React.forwardRef<View, ButtonProps>(
+export const ButtonRoot = React.forwardRef<React.ComponentRef<typeof View>, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading = false, disabled, children, style, ...props }, ref) => {
     const variantStyle = variantStyles[variant];
     const sizeStyle = sizeStyles[size];
@@ -4521,7 +4521,7 @@ export interface CheckboxProps extends PressableProps {
   error?: string;
 }
 
-export const Checkbox = React.forwardRef<View, CheckboxProps>(
+export const Checkbox = React.forwardRef<React.ComponentRef<typeof View>, CheckboxProps>(
   (
     {
       checked: controlled,
@@ -5558,7 +5558,7 @@ export const InputLabel = ({ children, style }: { children: React.ReactNode; sty
   );
 };
 
-export const InputField = React.forwardRef<TextInput, TextInputProps>(
+export const InputField = React.forwardRef<React.ComponentRef<typeof TextInput>, TextInputProps>(
   ({ style, secureTextEntry, ...props }, ref) => {
     const { id, variant, size, error, editable } = useInputContext();
     const [showPassword, setShowPassword] = useState(false);
@@ -5698,7 +5698,7 @@ const styles = StyleSheet.create({
 // ponytail: React Native has no <label>/htmlFor association — pair this label with a control
 // by nesting the control inside it (pressables inherit the press) or by setting
 // accessibilityLabel on the control directly.
-export const Label = React.forwardRef<Text, LabelProps>(
+export const Label = React.forwardRef<React.ComponentRef<typeof Text>, LabelProps>(
   ({ size = 'md', required = false, disabled = false, style, children, ...props }, ref) => {
     const { accessibilityLabel: fromProps } = props;
     const label =
@@ -5812,7 +5812,7 @@ const styles = StyleSheet.create({
 // dependency, so BOTH variants render as the linear bar here; \`variant\` stays in the API so
 // upstream code doesn't need a framework-specific branch. Indeterminate stays a static
 // fixed-width bar — looping it would need an Animated driver (and reduce-motion handling).
-export const Progress = React.forwardRef<View, ProgressProps>(
+export const Progress = React.forwardRef<React.ComponentRef<typeof View>, ProgressProps>(
   ({ value = 0, max = 100, variant = 'linear', size = 'md', label, indeterminate = false, style }, ref) => {
     const clamped = Math.min(Math.max(value, 0), max);
     const pct = max > 0 ? (clamped / max) * 100 : 0;
@@ -6136,7 +6136,7 @@ const styles = StyleSheet.create({
 // ponytail: RN has no \`separator\` accessibility role, so a plain divider renders as a bare
 // decorative View (no accessibilityRole at all). The labeled mode keeps the container out of
 // the way with accessibilityRole="none" and exposes its text via accessibilityLabel instead.
-export const Separator = React.forwardRef<View, SeparatorProps>(
+export const Separator = React.forwardRef<React.ComponentRef<typeof View>, SeparatorProps>(
   ({ orientation = 'horizontal', decorative = false, label, children, style, ...props }, ref) => {
     const content = label ?? children;
 
@@ -6255,7 +6255,7 @@ const styles = StyleSheet.create({
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const BUSY_STATE = { busy: true } as const;
 
-export const Skeleton = React.forwardRef<View, SkeletonProps>(
+export const Skeleton = React.forwardRef<React.ComponentRef<typeof View>, SkeletonProps>(
   ({ variant = 'default', width, height, animated = true, style, ...props }, ref) => {
     const opacity = useRef(new Animated.Value(1)).current;
     const fillStyle = { opacity };
@@ -6410,7 +6410,7 @@ export interface SwitchProps extends PressableProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const Switch = React.forwardRef<View, SwitchProps>(
+export const Switch = React.forwardRef<React.ComponentRef<typeof View>, SwitchProps>(
   (
     {
       checked: controlled,
@@ -6861,7 +6861,7 @@ export interface TextareaProps extends TextInputProps {
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const DISABLED_STATE = { disabled: true } as const;
 
-export const Textarea = React.forwardRef<TextInput, TextareaProps>(
+export const Textarea = React.forwardRef<React.ComponentRef<typeof TextInput>, TextareaProps>(
   ({ label, variant = 'default', size = 'md', error, hint, required, id: providedId, style, rows, multiline = true, editable, maxLength, ...props }, ref) => {
     const generatedId = useId();
     const id = providedId || generatedId;

@@ -28,7 +28,7 @@ const VARIANT_CLASSES: Record<SkeletonVariant, string> = {
 // Hoisted so Handlebars never parses an inline object literal as a helper.
 const BUSY_STATE = { busy: true } as const;
 
-export const Skeleton = React.forwardRef<View, SkeletonProps>(
+export const Skeleton = React.forwardRef<React.ComponentRef<typeof View>, SkeletonProps>(
   ({ variant = 'default', width, height, animated = true, className, style, ...props }, ref) => {
     const opacity = useRef(new Animated.Value(1)).current;
     const fillStyle = { opacity };
