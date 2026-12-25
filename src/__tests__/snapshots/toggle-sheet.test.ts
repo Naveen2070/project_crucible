@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command, ComponentName.ContextMenu])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command, ComponentName.ContextMenu, ComponentName.HoverCard])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -200,5 +200,20 @@ describe('ContextMenu specifics', () => {
     const ng = await render(ComponentName.ContextMenu, Framework.Angular, StyleSystem.CSS);
     expect(ng['contextmenu.component.html']).toContain('(contextmenu)');
     expect(ng['contextmenu.component.html']).toContain('role="menuitem"');
+  });
+});
+
+describe('HoverCard specifics', () => {
+  it('opens on hover and focus, and wires the trigger to the card in every framework', async () => {
+    const react = await render(ComponentName.HoverCard, Framework.React, StyleSystem.CSS);
+    expect(react['HoverCard.tsx']).toContain('aria-describedby');
+    expect(react['HoverCard.tsx']).toContain('data-side');
+    expect(react['HoverCard.tsx']).toContain("from './utils/hover-card'");
+    const vue = await render(ComponentName.HoverCard, Framework.Vue, StyleSystem.CSS);
+    expect(vue['HoverCard.vue']).toContain('@focusin');
+    expect(vue['HoverCard.vue']).toContain('name="content"');
+    const ng = await render(ComponentName.HoverCard, Framework.Angular, StyleSystem.CSS);
+    expect(ng['hovercard.component.html']).toContain('(focusin)');
+    expect(ng['hovercard.component.html']).toContain('select="[slot=content]"');
   });
 });

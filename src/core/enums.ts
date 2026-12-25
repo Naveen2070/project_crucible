@@ -62,6 +62,7 @@ export const ComponentName = {
   Combobox: 'Combobox',
   Command: 'Command',
   ContextMenu: 'ContextMenu',
+  HoverCard: 'HoverCard',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

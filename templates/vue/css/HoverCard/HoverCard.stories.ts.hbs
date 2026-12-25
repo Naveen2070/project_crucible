@@ -1,0 +1,62 @@
+import type { Meta, StoryObj } from '@storybook/vue3';
+import HoverCard from './HoverCard.vue';
+
+const meta: Meta<typeof HoverCard> = {
+  title: 'Crucible/{{name}}',
+  component: HoverCard,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    side: { control: 'select', options: ['top', 'bottom', 'left', 'right'] },
+    align: { control: 'select', options: ['start', 'center', 'end'] },
+    openDelay: { control: 'number' },
+    closeDelay: { control: 'number' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof HoverCard>;
+
+const render = (args: Record<string, any>) => ({
+  components: { HoverCard },
+  setup() {
+    return { args };
+  },
+  template: `
+    <div style="padding: 120px 80px; font-family: var(--font-family)">
+      Written by
+      <HoverCard v-bind="args">
+        <a href="#ada" style="color: var(--color-primary)">@ada</a>
+        <template #content>
+          <div style="display: grid; gap: 6px">
+            <strong>Ada Lovelace</strong>
+            <span style="color: var(--color-text-muted)">Mathematician. Wrote the first published algorithm.</span>
+            <a href="#profile" style="color: var(--color-primary)">View profile</a>
+          </div>
+        </template>
+      </HoverCard>
+      in 1843.
+    </div>
+  `,
+});
+
+export const Default: Story = {
+  args: { openDelay: 300 },
+  render,
+};
+
+export const Top: Story = {
+  args: { side: 'top', align: 'start', openDelay: 300 },
+  render,
+};
+
+export const Right: Story = {
+  args: { side: 'right', size: 'sm', openDelay: 300 },
+  render,
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render,
+};

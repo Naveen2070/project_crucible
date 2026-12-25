@@ -1,0 +1,129 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { createHoverIntent, resolveSide, type HoverSide } from './utils/hover-card';
+import { getFocusable } from './utils/focusable';
+import { createDismiss } from './utils/dismiss';
+
+export type HoverCardSize = {{> shared/size-types}};
+export type HoverCardAlign = 'start' | 'center' | 'end';
+
+let nextId = 0;
+
+/**
+ * Put a link or button inside as the trigger: it is what keyboard users focus, and it gets
+ * `aria-describedby` pointing at the card while the card is open. The card sits right after the
+ * trigger in the DOM, so Tab reaches any links inside it. Mark the card's content with `slot="content"`.
+ */
+@Component({
+  selector: 'app-hovercard',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './hovercard.component.html',
+  styleUrls: ['./hovercard.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class HoverCardComponent {
+  /** Preferred side; it flips when there is no room */
+  readonly side = input<HoverSide>('bottom');
+  readonly align = input<HoverCardAlign>('center');
+  readonly size = input<HoverCardSize>('md');
+  /** ms the pointer must rest on the trigger before the card opens */
+  readonly openDelay = input(700);
+  /** ms before the card closes once the pointer has left */
+  readonly closeDelay = input(300);
+  readonly disabled = input(false);
+  readonly openChange = output<boolean>();
+
+  readonly cardId = `hovercard-${nextId++}`;
+  readonly open = signal(false);
+  readonly placedSide = signal<HoverSide>('bottom');
+
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger = viewChild<ElementRef<HTMLElement>>('trigger');
+  private readonly card = viewChild<ElementRef<HTMLElement>>('card');
+
+  private readonly intent = createHoverIntent(
+    (next) => {
+      this.open.set(next);
+      this.openChange.emit(next);
+    },
+    { openDelay: () => this.openDelay(), closeDelay: () => this.closeDelay() },
+  );
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    let cleanup: (() => void) | null = null;
+    destroyRef.onDestroy(() => {
+      this.intent.dispose();
+      cleanup?.();
+    });
+
+    effect(() => {
+      if (this.disabled()) this.intent.closeNow();
+    });
+
+    // Flip when the preferred side has no room, listen for Escape, and describe the trigger.
+    effect(() => {
+      const card = this.card()?.nativeElement;
+      const trigger = this.trigger()?.nativeElement;
+      cleanup?.();
+      cleanup = null;
+      this.placedSide.set(this.side());
+      if (!this.open() || !card || !trigger) return;
+
+      const t = trigger.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      this.placedSide.set(
+        resolveSide(this.side(), t, { width: c.width, height: c.height }, { width: window.innerWidth, height: window.innerHeight }),
+      );
+
+      const stop = createDismiss(this.root.nativeElement, () => this.intent.closeNow(), { escape: true });
+      let target: HTMLElement | undefined = getFocusable(trigger)[0];
+      if (!target) {
+        trigger.tabIndex = 0;
+        target = trigger;
+      }
+      const el = target;
+      const previous = el.getAttribute('aria-describedby');
+      el.setAttribute('aria-describedby', [previous, this.cardId].filter(Boolean).join(' '));
+      cleanup = () => {
+        stop();
+        if (previous === null) el.removeAttribute('aria-describedby');
+        else el.setAttribute('aria-describedby', previous);
+      };
+    });
+
+    // A plain-text trigger still has to be reachable with the keyboard.
+    effect(() => {
+      const trigger = this.trigger()?.nativeElement;
+      if (trigger && getFocusable(trigger).length === 0) trigger.tabIndex = 0;
+    });
+  }
+
+  onPointerEnter(event: PointerEvent) {
+    if (!this.disabled() && event.pointerType !== 'touch') this.intent.enter();
+  }
+
+  onPointerLeave(event: PointerEvent) {
+    if (event.pointerType !== 'touch') this.intent.leave();
+  }
+
+  onFocusIn() {
+    if (!this.disabled()) this.intent.openNow();
+  }
+
+  onFocusOut(event: FocusEvent) {
+    if (!this.root.nativeElement.contains(event.relatedTarget as Node | null)) this.intent.leave();
+  }
+}

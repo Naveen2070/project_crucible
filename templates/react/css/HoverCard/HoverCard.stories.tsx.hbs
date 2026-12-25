@@ -1,0 +1,48 @@
+{{> react/stories-header usesState=false usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    side: { control: 'select', options: ['top', 'bottom', 'left', 'right'] },
+    align: { control: 'select', options: ['start', 'center', 'end'] },
+    openDelay: { control: 'number' },
+    closeDelay: { control: 'number' },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const Profile = () => (
+  <div style=\{{ display: 'grid', gap: 6 }}>
+    <strong>Ada Lovelace</strong>
+    <span style=\{{ color: 'var(--color-text-muted)' }}>Mathematician. Wrote the first published algorithm.</span>
+    <a href="#profile" style=\{{ color: 'var(--color-primary)' }}>View profile</a>
+  </div>
+);
+
+const Page = (args: React.ComponentProps<typeof HoverCard>) => (
+  <div style=\{{ padding: '120px 80px', fontFamily: 'var(--font-family)' }}>
+    Written by{' '}
+    <HoverCard {...args}>
+      <a href="#ada" style=\{{ color: 'var(--color-primary)' }}>@ada</a>
+    </HoverCard>{' '}
+    in 1843.
+  </div>
+);
+
+export const Default: Story = {
+  args: { content: <Profile />, openDelay: 300 },
+  render: (args) => <Page {...args} />,
+};
+
+export const Top: Story = {
+  args: { content: <Profile />, side: 'top', align: 'start', openDelay: 300 },
+  render: (args) => <Page {...args} />,
+};
+
+export const Right: Story = {
+  args: { content: <Profile />, side: 'right', size: 'sm', openDelay: 300 },
+  render: (args) => <Page {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { content: <Profile />, disabled: true },
+  render: (args) => <Page {...args} />,
+};

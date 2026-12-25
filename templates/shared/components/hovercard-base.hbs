@@ -1,0 +1,54 @@
+.hovercard {
+  position: relative;
+  display: inline-block;
+}
+
+.hovercard-trigger { display: inline; }
+
+{{#if a11y.focusRing}}
+.hovercard-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+  border-radius: var(--radius-sm);
+}
+{{/if}}
+
+.hovercard-card {
+  position: absolute;
+  z-index: {{tokens.componentTokens.hoverCard.zIndex}};
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(var(--hovercard-width, {{tokens.componentTokens.hoverCard.widthMd}}), 90vw);
+  padding: var(--hovercard-padding, {{tokens.componentTokens.hoverCard.padding}});
+  border: 1px solid var(--hovercard-border, {{tokens.componentTokens.hoverCard.border}});
+  border-radius: var(--hovercard-radius, {{tokens.componentTokens.hoverCard.radius}});
+  background: var(--hovercard-bg, {{tokens.componentTokens.hoverCard.background}});
+  color: var(--hovercard-color, {{tokens.componentTokens.hoverCard.color}});
+  box-shadow: var(--hovercard-shadow, {{tokens.componentTokens.hoverCard.shadow}});
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  text-align: start;
+}
+
+.hovercard-card--sm { --hovercard-width: {{tokens.componentTokens.hoverCard.widthSm}}; font-size: 0.8125rem; }
+.hovercard-card--lg { --hovercard-width: {{tokens.componentTokens.hoverCard.widthLg}}; font-size: 1rem; }
+
+/* The gap between trigger and card is crossed by the close delay, not by hovering it. */
+.hovercard-card[data-side='bottom'] { top: 100%; margin-top: var(--hovercard-gap, {{tokens.componentTokens.hoverCard.gap}}); }
+.hovercard-card[data-side='top'] { bottom: 100%; margin-bottom: var(--hovercard-gap, {{tokens.componentTokens.hoverCard.gap}}); }
+.hovercard-card[data-side='right'] { left: 100%; margin-left: var(--hovercard-gap, {{tokens.componentTokens.hoverCard.gap}}); }
+.hovercard-card[data-side='left'] { right: 100%; margin-right: var(--hovercard-gap, {{tokens.componentTokens.hoverCard.gap}}); }
+
+.hovercard-card[data-side='top'][data-align='start'],
+.hovercard-card[data-side='bottom'][data-align='start'] { left: 0; }
+.hovercard-card[data-side='top'][data-align='center'],
+.hovercard-card[data-side='bottom'][data-align='center'] { left: 50%; transform: translateX(-50%); }
+.hovercard-card[data-side='top'][data-align='end'],
+.hovercard-card[data-side='bottom'][data-align='end'] { right: 0; }
+.hovercard-card[data-side='left'][data-align='start'],
+.hovercard-card[data-side='right'][data-align='start'] { top: 0; }
+.hovercard-card[data-side='left'][data-align='center'],
+.hovercard-card[data-side='right'][data-align='center'] { top: 50%; transform: translateY(-50%); }
+.hovercard-card[data-side='left'][data-align='end'],
+.hovercard-card[data-side='right'][data-align='end'] { bottom: 0; }

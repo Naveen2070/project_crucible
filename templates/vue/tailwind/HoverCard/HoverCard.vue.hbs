@@ -1,0 +1,160 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import { createHoverIntent, resolveSide, type HoverSide } from './utils/hover-card';
+import { getFocusable } from './utils/focusable';
+import { createDismiss } from './utils/dismiss';
+
+export type HoverCardSize = {{> shared/size-types}};
+export type HoverCardAlign = 'start' | 'center' | 'end';
+
+
+const SIZE_CLASSES: Record<HoverCardSize, string> = {
+  sm: 'max-w-[min(16rem,90vw)] text-[0.8125rem]',
+  md: 'max-w-[min(20rem,90vw)] text-sm',
+  lg: 'max-w-[min(26rem,90vw)] text-base',
+};
+const SIDE_CLASSES: Record<HoverSide, string> = {
+  bottom: 'top-full mt-2',
+  top: 'bottom-full mb-2',
+  right: 'left-full ml-2',
+  left: 'right-full mr-2',
+};
+const ALIGN_CLASSES: Record<HoverSide, Record<HoverCardAlign, string>> = {
+  bottom: { start: 'left-0', center: 'left-1/2 -translate-x-1/2', end: 'right-0' },
+  top: { start: 'left-0', center: 'left-1/2 -translate-x-1/2', end: 'right-0' },
+  right: { start: 'top-0', center: 'top-1/2 -translate-y-1/2', end: 'bottom-0' },
+  left: { start: 'top-0', center: 'top-1/2 -translate-y-1/2', end: 'bottom-0' },
+};
+const CARD =
+  'absolute z-[60] box-border w-max p-4 border border-[var(--color-border)] rounded-[var(--radius-lg)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-[0_8px_24px_rgba(0,0,0,0.12)] leading-normal text-start';
+
+interface Props {
+  /** Preferred side; it flips when there is no room */
+  side?: HoverSide;
+  align?: HoverCardAlign;
+  size?: HoverCardSize;
+  /** ms the pointer must rest on the trigger before the card opens */
+  openDelay?: number;
+  /** ms before the card closes once the pointer has left */
+  closeDelay?: number;
+  disabled?: boolean;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  side: 'bottom',
+  align: 'center',
+  size: 'md',
+  openDelay: 700,
+  closeDelay: 300,
+  disabled: false,
+});
+
+const emit = defineEmits<{ 'open-change': [open: boolean] }>();
+
+/**
+ * Put a link or button in the default slot as the trigger: it is what keyboard users focus, and it
+ * gets `aria-describedby` pointing at the card while the card is open. The card sits right after the
+ * trigger in the DOM, so Tab reaches any links inside it. The card's content goes in the `content` slot.
+ */
+const cardId = {{#if vueUseId}}`hovercard-${useId()}`{{else}}`hovercard-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const rootRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLElement | null>(null);
+const cardRef = ref<HTMLElement | null>(null);
+const open = ref(false);
+const placedSide = ref<HoverSide>(props.side);
+
+const intent = createHoverIntent(
+  (next) => {
+    open.value = next;
+    emit('open-change', next);
+  },
+  { openDelay: () => props.openDelay, closeDelay: () => props.closeDelay },
+);
+onBeforeUnmount(() => {
+  intent.dispose();
+  release();
+});
+
+watch(
+  () => props.disabled,
+  (disabled) => disabled && intent.closeNow(),
+);
+
+let stopDismiss: (() => void) | null = null;
+let undescribe: (() => void) | null = null;
+function release() {
+  stopDismiss?.();
+  stopDismiss = null;
+  undescribe?.();
+  undescribe = null;
+}
+
+// The focusable trigger describes itself with the card while it is open.
+const describeTrigger = () => {
+  const trigger = triggerRef.value;
+  if (!trigger) return;
+  let target: HTMLElement | undefined = getFocusable(trigger)[0];
+  if (!target) {
+    trigger.tabIndex = 0;
+    target = trigger;
+  }
+  const el = target;
+  const previous = el.getAttribute('aria-describedby');
+  el.setAttribute('aria-describedby', [previous, cardId].filter(Boolean).join(' '));
+  undescribe = () => {
+    if (previous === null) el.removeAttribute('aria-describedby');
+    else el.setAttribute('aria-describedby', previous);
+  };
+};
+
+watch(open, async (isOpen) => {
+  release();
+  if (!isOpen) return;
+  placedSide.value = props.side;
+  await nextTick();
+  const card = cardRef.value;
+  const trigger = triggerRef.value;
+  if (!card || !trigger || !rootRef.value) return;
+  const t = trigger.getBoundingClientRect();
+  const c = card.getBoundingClientRect();
+  placedSide.value = resolveSide(props.side, t, { width: c.width, height: c.height }, { width: window.innerWidth, height: window.innerHeight });
+  stopDismiss = createDismiss(rootRef.value, () => intent.closeNow(), { escape: true });
+  describeTrigger();
+});
+
+const onPointerEnter = (event: PointerEvent) => {
+  if (!props.disabled && event.pointerType !== 'touch') intent.enter();
+};
+const onPointerLeave = (event: PointerEvent) => {
+  if (event.pointerType !== 'touch') intent.leave();
+};
+const onFocusIn = () => {
+  if (!props.disabled) intent.openNow();
+};
+const onFocusOut = (event: FocusEvent) => {
+  if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) intent.leave();
+};
+</script>
+
+<template>
+  <span
+    ref="rootRef"
+    class="relative inline-block"
+    @pointerenter="onPointerEnter"
+    @pointerleave="onPointerLeave"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
+  >
+    <span ref="triggerRef" class="inline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"><slot /></span>
+    <div
+      v-if="open"
+      :id="cardId"
+      ref="cardRef"
+      :class="[CARD, SIZE_CLASSES[size], SIDE_CLASSES[placedSide], ALIGN_CLASSES[placedSide][align]]"
+      :data-side="placedSide"
+      :data-align="align"
+    >
+      <slot name="content" />
+    </div>
+  </span>
+</template>

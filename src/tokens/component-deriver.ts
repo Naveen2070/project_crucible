@@ -142,6 +142,19 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
       pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
+  hoverCard: {
+    widthSm: '16rem',
+    widthMd: '20rem',
+    widthLg: '26rem',
+    padding: 'calc(var(--spacing-unit) * 4)',
+    radius: 'var(--radius-lg)',
+    background: 'var(--color-surface)',
+    border: 'var(--color-border)',
+    color: 'var(--color-text)',
+    gap: 'calc(var(--spacing-unit) * 2)',
+    shadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+    zIndex: '60',
+  },
   contextMenu: {
     minWidth: '12rem',
     padding: 'calc(var(--spacing-unit) * 1)',

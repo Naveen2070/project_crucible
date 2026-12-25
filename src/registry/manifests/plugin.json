@@ -39,7 +39,8 @@
     "components/datepicker.json",
     "components/combobox.json",
     "components/command.json",
-    "components/contextmenu.json"
+    "components/contextmenu.json",
+    "components/hovercard.json"
   ],
   "frameworks": [
     "frameworks/react.json",

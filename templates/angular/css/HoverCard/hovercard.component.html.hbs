@@ -1,0 +1,20 @@
+<span
+  class="hovercard"
+  (pointerenter)="onPointerEnter($event)"
+  (pointerleave)="onPointerLeave($event)"
+  (focusin)="onFocusIn()"
+  (focusout)="onFocusOut($event)"
+>
+  <span #trigger class="hovercard-trigger"><ng-content /></span>
+  @if (open()) {
+    <div
+      #card
+      [id]="cardId"
+      [class]="'hovercard-card hovercard-card--' + size()"
+      [attr.data-side]="placedSide()"
+      [attr.data-align]="align()"
+    >
+      <ng-content select="[slot=content]" />
+    </div>
+  }
+</span>

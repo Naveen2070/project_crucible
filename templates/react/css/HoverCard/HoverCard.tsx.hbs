@@ -1,0 +1,150 @@
+import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+{{> react/styles-import}}
+import { createHoverIntent, resolveSide, type HoverSide } from './utils/hover-card';
+import { getFocusable } from './utils/focusable';
+import { createDismiss } from './utils/dismiss';
+
+export type HoverCardSize = {{> shared/size-types}};
+export type HoverCardAlign = 'start' | 'center' | 'end';
+
+export interface HoverCardProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, 'content'> {
+  /** What the card shows */
+  content: React.ReactNode;
+  /** Preferred side; it flips when there is no room */
+  side?: HoverSide;
+  align?: HoverCardAlign;
+  size?: HoverCardSize;
+  /** ms the pointer must rest on the trigger before the card opens */
+  openDelay?: number;
+  /** ms before the card closes once the pointer has left */
+  closeDelay?: number;
+  disabled?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+/**
+ * Put a link or button inside as the trigger: it is what keyboard users focus, and it gets
+ * `aria-describedby` pointing at the card while the card is open. The card sits right after
+ * the trigger in the DOM, so Tab reaches any links inside it.
+ */
+export const HoverCard = React.forwardRef<HTMLSpanElement, HoverCardProps>(
+  (
+    {
+      content,
+      side = 'bottom',
+      align = 'center',
+      size = 'md',
+      openDelay = 700,
+      closeDelay = 300,
+      disabled = false,
+      onOpenChange,
+      className,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
+    const cardId = useId();
+    const rootRef = useRef<HTMLSpanElement | null>(null);
+    const triggerRef = useRef<HTMLSpanElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
+    const onOpenChangeRef = useRef(onOpenChange);
+    onOpenChangeRef.current = onOpenChange;
+    const [open, setOpen] = useState(false);
+    const [placedSide, setPlacedSide] = useState<HoverSide>(side);
+
+    const intent = useMemo(
+      () => createHoverIntent((next) => { setOpen(next); onOpenChangeRef.current?.(next); }, { openDelay, closeDelay }),
+      [openDelay, closeDelay],
+    );
+    useEffect(() => () => intent.dispose(), [intent]);
+    useEffect(() => {
+      if (disabled) intent.closeNow();
+    }, [disabled, intent]);
+
+    // Flip before paint when the preferred side has no room.
+    useLayoutEffect(() => {
+      const card = cardRef.current;
+      const trigger = triggerRef.current;
+      if (!open || !card || !trigger) return;
+      const t = trigger.getBoundingClientRect();
+      const c = card.getBoundingClientRect();
+      setPlacedSide(resolveSide(side, t, { width: c.width, height: c.height }, { width: window.innerWidth, height: window.innerHeight }));
+    }, [open, side]);
+
+    useEffect(() => {
+      const root = rootRef.current;
+      if (!open || !root) return;
+      return createDismiss(root, () => intent.closeNow(), { escape: true });
+    }, [open, intent]);
+
+    // The focusable trigger describes itself with the card while it is open.
+    useEffect(() => {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      let target: HTMLElement | undefined = getFocusable(trigger)[0];
+      if (!target) {
+        trigger.tabIndex = 0;
+        target = trigger;
+      }
+      if (!open) return;
+      const el = target;
+      const previous = el.getAttribute('aria-describedby');
+      el.setAttribute('aria-describedby', [previous, cardId].filter(Boolean).join(' '));
+      return () => {
+        if (previous === null) el.removeAttribute('aria-describedby');
+        else el.setAttribute('aria-describedby', previous);
+      };
+    }, [open, cardId, children]);
+
+    const onPointerEnter = (event: React.PointerEvent) => {
+      props.onPointerEnter?.(event as React.PointerEvent<HTMLSpanElement>);
+      if (!disabled && event.pointerType !== 'touch') intent.enter();
+    };
+    const onPointerLeave = (event: React.PointerEvent) => {
+      props.onPointerLeave?.(event as React.PointerEvent<HTMLSpanElement>);
+      if (event.pointerType !== 'touch') intent.leave();
+    };
+    const onFocus = (event: React.FocusEvent<HTMLSpanElement>) => {
+      props.onFocus?.(event);
+      if (!disabled) intent.openNow();
+    };
+    const onBlur = (event: React.FocusEvent<HTMLSpanElement>) => {
+      props.onBlur?.(event);
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) intent.leave();
+    };
+
+    return (
+      <span
+        ref={(node) => {
+          rootRef.current = node;
+          if (typeof ref === 'function') ref(node);
+          else if (ref) ref.current = node;
+        }}
+        {...props}
+        className={[styles.hovercard, className].filter(Boolean).join(' ')}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      >
+        <span ref={triggerRef} className={styles['hovercard-trigger']}>
+          {children}
+        </span>
+        {open && (
+          <div
+            ref={cardRef}
+            id={cardId}
+            className={[styles['hovercard-card'], styles[`hovercard-card--${size}`]].join(' ')}
+            data-side={placedSide}
+            data-align={align}
+          >
+            {content}
+          </div>
+        )}
+      </span>
+    );
+  },
+);
+
+HoverCard.displayName = 'HoverCard';

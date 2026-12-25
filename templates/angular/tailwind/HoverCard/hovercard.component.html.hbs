@@ -1,0 +1,20 @@
+<span
+  class="relative inline-block"
+  (pointerenter)="onPointerEnter($event)"
+  (pointerleave)="onPointerLeave($event)"
+  (focusin)="onFocusIn()"
+  (focusout)="onFocusOut($event)"
+>
+  <span #trigger class="inline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2"><ng-content /></span>
+  @if (open()) {
+    <div
+      #card
+      [id]="cardId"
+      [class]="cardClasses()"
+      [attr.data-side]="placedSide()"
+      [attr.data-align]="align()"
+    >
+      <ng-content select="[slot=content]" />
+    </div>
+  }
+</span>

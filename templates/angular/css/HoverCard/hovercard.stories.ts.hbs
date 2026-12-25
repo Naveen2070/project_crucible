@@ -1,0 +1,55 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { HoverCardComponent } from './hovercard.component';
+
+const meta: Meta<HoverCardComponent> = {
+  title: 'Crucible/HoverCard',
+  component: HoverCardComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: { side: 'bottom', align: 'center', size: 'md', openDelay: 300, closeDelay: 300, disabled: false },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    side: { control: 'select', options: ['top', 'bottom', 'left', 'right'] },
+    align: { control: 'select', options: ['start', 'center', 'end'] },
+    openDelay: { control: 'number' },
+    closeDelay: { control: 'number' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<HoverCardComponent>;
+
+const template = `
+  <div style="padding: 120px 80px; font-family: var(--font-family)">
+    Written by
+    <app-hovercard [side]="side" [align]="align" [size]="size" [openDelay]="openDelay" [closeDelay]="closeDelay" [disabled]="disabled">
+      <a href="#ada" style="color: var(--color-primary)">&#64;ada</a>
+      <div slot="content" style="display: grid; gap: 6px">
+        <strong>Ada Lovelace</strong>
+        <span style="color: var(--color-text-muted)">Mathematician. Wrote the first published algorithm.</span>
+        <a href="#profile" style="color: var(--color-primary)">View profile</a>
+      </div>
+    </app-hovercard>
+    in 1843.
+  </div>
+`;
+
+export const Default: Story = {
+  render: (args) => ({ props: args, template }),
+};
+
+export const Top: Story = {
+  args: { side: 'top', align: 'start' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Right: Story = {
+  args: { side: 'right', size: 'sm' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: (args) => ({ props: args, template }),
+};
