@@ -28,7 +28,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `HoverCard` (React, Vue, Angular; CSS, SCSS and Tailwind): a delayed, hoverable and dismissible
   preview card for a link or button, also opened by keyboard focus. Flips to stay on screen and links
   trigger and card with `aria-describedby`.
-- Shared helpers `hover-card`, `context-menu`, `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
+- `Stepper` (React, Vue, Angular; CSS, SCSS and Tailwind): a multi-step progress indicator for
+  wizards and checkouts. Horizontal or vertical, completed steps announced to screen readers, and
+  optionally interactive so earlier steps can be revisited.
+- Shared helpers `stepper`, `hover-card`, `context-menu`, `command`, `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
   orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
 
 ## [1.3.0] - 2026-12-24
