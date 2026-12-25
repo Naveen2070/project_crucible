@@ -1,0 +1,49 @@
+name: Framework compatibility
+
+# Generates every component into a throwaway project on each supported framework version
+# (current release and the one before it) and compiles it. See scripts/check-compat.ts.
+# Slow and network-heavy, so it runs weekly, on demand, and when generation can change —
+# not on every push.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - 'templates/**'
+      - 'src/utils/framework-support.ts'
+      - 'scripts/check-compat.ts'
+      - 'src/registry/manifests/**'
+      - '.github/workflows/compat.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [react, vue, angular, react-native]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build project
+        run: npm run build
+
+      - name: Check ${{ matrix.framework }} on supported versions
+        run: npm run check:compat -- ${{ matrix.framework }}

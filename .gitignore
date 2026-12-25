@@ -58,4 +58,4 @@ crucible.config.json
 AGENTS.md
 
 # local-only release plan (do not commit)
-docs/v1.1.0-component-kit.plan.md
+docs/v1.1.0-component-kit.plan.md.compat-env
