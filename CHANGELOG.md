@@ -18,6 +18,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - React Native: refs are typed with `ComponentRef<typeof View>` (and `Text`/`TextInput`), which
   compiles on current `react-native` types.
 
+### React Native
+
+- Five more mobile components, each in NativeWind and StyleSheet: `Stepper`, `ToggleGroup`, `Select`
+  (bottom-sheet picker), `Sheet` (slides from any edge) and `Toast` (imperative `toast()` plus a
+  `<Toaster />`). All of them set accessibility roles and states and respect reduced motion.
+- NativeWind output used `text-text-muted`, which the generated preset never defined, so muted text
+  silently fell back to the default colour. It now uses `text-textMuted`.
+- The Expo playground tests grew from 49 to 99 and now exercise behaviour (navigation, selection,
+  dismissal, timers), not just rendering. Verified on React Native 0.88 (Expo 58) and 0.87 (Expo 57).
+
 ### Supported versions
 
 - Components are now written and checked against the current release and the one before it: React
