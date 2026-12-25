@@ -26,12 +26,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - NativeWind output used `text-text-muted`, which the generated preset never defined, so muted text
   silently fell back to the default colour. It now uses `text-textMuted`.
 - The Expo playground tests grew from 49 to 99 and now exercise behaviour (navigation, selection,
-  dismissal, timers), not just rendering. Verified on React Native 0.88 (Expo 58) and 0.87 (Expo 57).
+  dismissal, timers), not just rendering. Verified on React Native 0.89 and 0.88 (Expo 58).
 
 ### Supported versions
 
 - Components are now written and checked against the current release and the one before it: React
-  18–19, Vue 3.4–3.5, Angular 21–22, React Native 0.87–0.88. `crucible add` warns and `crucible doctor`
+  18–19, Vue 3.4–3.5, Angular 21–22, React Native 0.88–0.89. `crucible add` warns and `crucible doctor`
   reports on anything older.
 
 ### Added
