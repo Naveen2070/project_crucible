@@ -142,6 +142,23 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
       pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
+  combobox: {
+    heightSm: 'calc(var(--spacing-unit) * 8)',
+    heightMd: 'calc(var(--spacing-unit) * 10)',
+    heightLg: 'calc(var(--spacing-unit) * 12)',
+    paddingX: 'calc(var(--spacing-unit) * 3)',
+    radius: 'var(--radius-md)',
+    background: 'var(--color-surface)',
+    border: 'var(--color-border)',
+    color: 'var(--color-text)',
+    placeholderColor: 'var(--color-text-muted)',
+    optionPadding: 'calc(var(--spacing-unit) * 2) calc(var(--spacing-unit) * 3)',
+    activeBg: 'var(--color-secondary)',
+    selectedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
+    panelOffset: 'calc(var(--spacing-unit) * 1)',
+    panelMaxHeight: '15rem',
+    panelShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+  },
   datePicker: {
     heightSm: 'calc(var(--spacing-unit) * 8)',
     heightMd: 'calc(var(--spacing-unit) * 10)',

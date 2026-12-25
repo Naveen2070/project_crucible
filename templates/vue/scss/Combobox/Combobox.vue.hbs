@@ -1,0 +1,222 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import {
+  filterOptions,
+  firstEnabled,
+  moveActive,
+  type ComboboxOption,
+  type OptionFilter,
+} from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createDismiss } from './utils/dismiss';
+
+export type { ComboboxOption } from './utils/combobox';
+export type ComboboxSize = {{> shared/size-types}};
+
+interface Props {
+  options: ComboboxOption[];
+  /** Decides which options match the typed text. Pass `() => true` to filter on your side. */
+  filter?: OptionFilter;
+  size?: ComboboxSize;
+  disabled?: boolean;
+  placeholder?: string;
+  /** Shown when nothing matches */
+  emptyMessage?: string;
+  /** Submits the selected value with a form */
+  name?: string;
+  /** Accessible name for the field */
+  label?: string;
+  toggleLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  filter: undefined,
+  size: 'md',
+  disabled: false,
+  placeholder: undefined,
+  emptyMessage: 'No results',
+  name: undefined,
+  label: undefined,
+  toggleLabel: 'Show options',
+});
+
+const emit = defineEmits<{ 'input-change': [text: string] }>();
+
+/** Selected option value (use with v-model); null when empty */
+const model = defineModel<string | null>({ default: null });
+
+const id = {{#if vueUseId}}`combobox-${useId()}`{{else}}`combobox-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const listboxId = `${id}-listbox`;
+const optionId = (index: number) => `${id}-option-${index}`;
+
+const rootRef = ref<HTMLElement | null>(null);
+const inputRef = ref<HTMLInputElement | null>(null);
+const listRef = ref<HTMLElement | null>(null);
+
+const selectedLabel = computed(() => props.options.find((o) => o.value === model.value)?.label ?? '');
+const open = ref(false);
+const text = ref(selectedLabel.value);
+// What the options are filtered by. Empty until the user types, so reopening shows everything.
+const query = ref('');
+const active = ref(-1);
+
+const visible = computed(() => filterOptions(props.options, query.value, props.filter));
+const expanded = computed(() => open.value && visible.value.length > 0);
+const status = computed(() =>
+  !open.value
+    ? ''
+    : visible.value.length > 0
+      ? `${visible.value.length} result${visible.value.length === 1 ? '' : 's'} available`
+      : props.emptyMessage,
+);
+
+// Follow outside changes of the selection (e.g. a form reset) while not editing.
+watch(selectedLabel, (value) => {
+  if (!open.value) text.value = value;
+});
+
+const close = () => {
+  open.value = false;
+  query.value = '';
+  active.value = -1;
+  text.value = selectedLabel.value;
+};
+
+let stopDismiss: (() => void) | null = null;
+const release = () => {
+  stopDismiss?.();
+  stopDismiss = null;
+};
+watch(open, (isOpen) => {
+  release();
+  if (isOpen && rootRef.value) stopDismiss = createDismiss(rootRef.value, close, { escape: true, outsidePress: true });
+});
+onBeforeUnmount(release);
+
+watch(active, async (index) => {
+  if (index < 0) return;
+  await nextTick();
+  (listRef.value?.children[index] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' });
+});
+
+const commit = (option: ComboboxOption) => {
+  if (option.disabled) return;
+  model.value = option.value;
+  text.value = option.label;
+  open.value = false;
+  query.value = '';
+  active.value = -1;
+};
+
+const onInput = (event: Event) => {
+  const next = (event.target as HTMLInputElement).value;
+  text.value = next;
+  query.value = next;
+  open.value = true;
+  active.value = firstEnabled(filterOptions(props.options, next, props.filter));
+  emit('input-change', next);
+  if (next === '' && model.value !== null) model.value = null;
+};
+
+const openList = () => {
+  if (open.value) return;
+  open.value = true;
+  active.value = visible.value.findIndex((o) => o.value === model.value);
+};
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (props.disabled) return;
+  const intent = navIntent(event.key);
+  if (intent === 'next' || intent === 'prev') {
+    event.preventDefault();
+    if (!open.value) {
+      open.value = true;
+      const index = visible.value.findIndex((o) => o.value === model.value);
+      active.value = index >= 0 ? index : moveActive(visible.value, -1, intent);
+    } else {
+      active.value = moveActive(visible.value, active.value, intent);
+    }
+  } else if (event.key === 'Enter' && expanded.value && active.value >= 0) {
+    event.preventDefault();
+    commit(visible.value[active.value]);
+  }
+};
+
+const onBlur = (event: FocusEvent) => {
+  if (open.value && !(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) close();
+};
+
+const toggle = () => {
+  inputRef.value?.focus();
+  if (open.value) close();
+  else openList();
+};
+</script>
+
+<template>
+  <div ref="rootRef" :class="['combobox', `combobox--${size}`]" @focusout="onBlur">
+    <div class="combobox-field">
+      <input
+        ref="inputRef"
+        type="text"
+        role="combobox"
+        class="combobox-input"
+        autocomplete="off"
+        aria-autocomplete="list"
+        :aria-expanded="expanded"
+        :aria-controls="listboxId"
+        :aria-activedescendant="expanded && active >= 0 ? optionId(active) : undefined"
+        :aria-label="label"
+        :placeholder="placeholder"
+        :disabled="disabled"
+        :value="text"
+        @input="onInput"
+        @click="openList"
+        @keydown="onKeydown"
+      />
+      <button
+        type="button"
+        tabindex="-1"
+        class="combobox-toggle"
+        :aria-label="toggleLabel"
+        :aria-expanded="expanded"
+        :aria-controls="listboxId"
+        :disabled="disabled"
+        @mousedown.prevent
+        @click="toggle"
+      >
+        <svg class="combobox-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+    </div>
+    <input v-if="name" type="hidden" :name="name" :value="model ?? ''" />
+    <div class="combobox-panel" :hidden="!open">
+      <ul :id="listboxId" ref="listRef" role="listbox" :aria-label="label" class="combobox-listbox" :hidden="visible.length === 0">
+        <li
+          v-for="(option, index) in visible"
+          :id="optionId(index)"
+          :key="option.value"
+          role="option"
+          class="combobox-option"
+          :aria-selected="option.value === model"
+          :aria-disabled="option.disabled || undefined"
+          :data-active="index === active ? '' : undefined"
+          @mousedown.prevent
+          @mousemove="!option.disabled && (active = index)"
+          @click="commit(option)"
+        >
+          \{{ option.label }}
+        </li>
+      </ul>
+      <div v-if="visible.length === 0" class="combobox-empty" aria-hidden="true">\{{ emptyMessage }}</div>
+    </div>
+    <div class="combobox-status" role="status" aria-live="polite">\{{ status }}</div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+/* Generated by Crucible — edit freely, re-generate with --force */
+
+{{> shared/components/combobox-base}}
+</style>

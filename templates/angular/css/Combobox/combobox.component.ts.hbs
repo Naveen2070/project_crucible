@@ -1,0 +1,173 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import {
+  filterOptions,
+  firstEnabled,
+  moveActive,
+  type ComboboxOption,
+  type OptionFilter,
+} from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createDismiss } from './utils/dismiss';
+
+export type { ComboboxOption } from './utils/combobox';
+export type ComboboxSize = {{> shared/size-types}};
+
+let nextId = 0;
+
+@Component({
+  selector: 'app-combobox',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './combobox.component.html',
+  styleUrls: ['./combobox.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class ComboboxComponent {
+  readonly options = input<ComboboxOption[]>([]);
+  /** Selected option value (use with [(value)]); null when empty */
+  readonly value = model<string | null>(null);
+  /** Decides which options match the typed text. Pass `() => true` to filter on your side. */
+  readonly filter = input<OptionFilter | null>(null);
+  readonly size = input<ComboboxSize>('md');
+  readonly disabled = input(false);
+  readonly placeholder = input<string | null>(null);
+  /** Shown when nothing matches */
+  readonly emptyMessage = input('No results');
+  /** Submits the selected value with a form */
+  readonly name = input<string | null>(null);
+  /** Accessible name for the field */
+  readonly label = input<string | null>(null);
+  readonly toggleLabel = input('Show options');
+  /** Emits the text in the field as the user types, e.g. to fetch options */
+  readonly inputChange = output<string>();
+
+  readonly id = `combobox-${nextId++}`;
+  readonly listboxId = `${this.id}-listbox`;
+
+  readonly open = signal(false);
+  readonly text = signal('');
+  // What the options are filtered by. Empty until the user types, so reopening shows everything.
+  private readonly query = signal('');
+  readonly active = signal(-1);
+
+  readonly selectedLabel = computed(() => this.options().find((o) => o.value === this.value())?.label ?? '');
+  readonly visible = computed(() => filterOptions(this.options(), this.query(), this.filter() ?? undefined));
+  readonly expanded = computed(() => this.open() && this.visible().length > 0);
+  readonly activeId = computed(() => (this.expanded() && this.active() >= 0 ? this.optionId(this.active()) : null));
+  readonly status = computed(() => {
+    if (!this.open()) return '';
+    const count = this.visible().length;
+    return count > 0 ? `${count} result${count === 1 ? '' : 's'} available` : this.emptyMessage();
+  });
+
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly input_ = viewChild<ElementRef<HTMLInputElement>>('field');
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    let stop: (() => void) | null = null;
+    destroyRef.onDestroy(() => stop?.());
+
+    // Follow outside changes of the selection (e.g. a form reset) while not editing.
+    effect(() => {
+      const label = this.selectedLabel();
+      if (!this.open()) this.text.set(label);
+    });
+
+    effect(() => {
+      stop?.();
+      stop = null;
+      if (!this.open()) return;
+      stop = createDismiss(this.root.nativeElement, () => this.close(), { escape: true, outsidePress: true });
+    });
+
+    effect(() => {
+      const index = this.active();
+      if (index < 0) return;
+      queueMicrotask(() => (this.list()?.nativeElement.children[index] as HTMLElement | undefined)?.scrollIntoView?.({ block: 'nearest' }));
+    });
+  }
+
+  optionId(index: number) {
+    return `${this.id}-option-${index}`;
+  }
+
+  close() {
+    this.open.set(false);
+    this.query.set('');
+    this.active.set(-1);
+    this.text.set(this.selectedLabel());
+  }
+
+  commit(option: ComboboxOption) {
+    if (option.disabled) return;
+    this.value.set(option.value);
+    this.text.set(option.label);
+    this.open.set(false);
+    this.query.set('');
+    this.active.set(-1);
+  }
+
+  onInput(event: Event) {
+    const next = (event.target as HTMLInputElement).value;
+    this.text.set(next);
+    this.query.set(next);
+    this.open.set(true);
+    this.active.set(firstEnabled(filterOptions(this.options(), next, this.filter() ?? undefined)));
+    this.inputChange.emit(next);
+    if (next === '' && this.value() !== null) this.value.set(null);
+  }
+
+  openList() {
+    if (this.open()) return;
+    this.open.set(true);
+    this.active.set(this.visible().findIndex((o) => o.value === this.value()));
+  }
+
+  toggle() {
+    this.input_()?.nativeElement.focus();
+    if (this.open()) this.close();
+    else this.openList();
+  }
+
+  onKeydown(event: KeyboardEvent) {
+    if (this.disabled()) return;
+    const intent = navIntent(event.key);
+    if (intent === 'next' || intent === 'prev') {
+      event.preventDefault();
+      if (!this.open()) {
+        this.open.set(true);
+        const index = this.visible().findIndex((o) => o.value === this.value());
+        this.active.set(index >= 0 ? index : moveActive(this.visible(), -1, intent));
+      } else {
+        this.active.set(moveActive(this.visible(), this.active(), intent));
+      }
+    } else if (event.key === 'Enter' && this.expanded() && this.active() >= 0) {
+      event.preventDefault();
+      this.commit(this.visible()[this.active()]);
+    }
+  }
+
+  onFocusOut(event: FocusEvent) {
+    if (this.open() && !this.root.nativeElement.contains(event.relatedTarget as Node | null)) this.close();
+  }
+
+  hover(index: number, option: ComboboxOption) {
+    if (!option.disabled) this.active.set(index);
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "Combobox",
+  "name": "Combobox",
+  "description": "Editable select: type to filter a listbox, pick with the keyboard or mouse (WAI-ARIA combobox)",
+  "platforms": ["web"],
+  "frameworks": ["react", "vue", "angular"],
+  "styleSystems": ["css", "tailwind", "scss"],
+  "variants": [],
+  "sizes": ["sm", "md", "lg"],
+  "states": ["open", "closed", "disabled"],
+  "props": ["options", "value", "inputValue", "filter", "placeholder", "emptyMessage", "name", "label"],
+  "prefix": "combobox",
+  "utils": ["combobox", "nav-keys", "dismiss"],
+  "a11y": { "role": "combobox", "keyboardNav": true },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

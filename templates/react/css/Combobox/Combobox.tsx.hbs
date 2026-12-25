@@ -1,0 +1,245 @@
+import React, { useEffect, useId, useRef, useState } from 'react';
+{{> react/styles-import}}
+import {
+  filterOptions,
+  firstEnabled,
+  moveActive,
+  type ComboboxOption,
+  type OptionFilter,
+} from './utils/combobox';
+import { navIntent } from './utils/nav-keys';
+import { createDismiss } from './utils/dismiss';
+
+export type { ComboboxOption } from './utils/combobox';
+export type ComboboxSize = {{> shared/size-types}};
+
+export interface ComboboxProps
+  extends Omit<React.HTMLAttributes<HTMLDivElement>, 'defaultValue' | 'onChange'> {
+  options: ComboboxOption[];
+  /** Selected option value (controlled). Leave undefined to let the combobox keep its own selection. */
+  value?: string | null;
+  defaultValue?: string | null;
+  /** Called with the chosen value, or null when the user empties the field */
+  onValueChange?: (value: string | null) => void;
+  /** Called with the text in the field as the user types, e.g. to fetch options */
+  onInputChange?: (text: string) => void;
+  /** Decides which options match the typed text. Pass `() => true` to filter on your side. */
+  filter?: OptionFilter;
+  size?: ComboboxSize;
+  disabled?: boolean;
+  placeholder?: string;
+  /** Shown when nothing matches */
+  emptyMessage?: string;
+  /** Submits the selected value with a form */
+  name?: string;
+  /** Accessible name for the field */
+  label?: string;
+  toggleLabel?: string;
+}
+
+export const Combobox = React.forwardRef<HTMLDivElement, ComboboxProps>(
+  (
+    {
+      options,
+      value,
+      defaultValue = null,
+      onValueChange,
+      onInputChange,
+      filter,
+      size = 'md',
+      disabled = false,
+      placeholder,
+      emptyMessage = 'No results',
+      name,
+      label,
+      toggleLabel = 'Show options',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+    const id = useId();
+    const listboxId = `${id}-listbox`;
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+
+    const [innerValue, setInnerValue] = useState<string | null>(defaultValue);
+    const selectedValue = value !== undefined ? value : innerValue;
+    const selected = options.find((option) => option.value === selectedValue) ?? null;
+    const selectedLabel = selected?.label ?? '';
+
+    const [open, setOpen] = useState(false);
+    const [text, setText] = useState(selectedLabel);
+    // What the options are filtered by. Empty until the user types, so reopening shows everything.
+    const [query, setQuery] = useState('');
+    const [active, setActive] = useState(-1);
+
+    const visible = filterOptions(options, query, filter);
+    const expanded = open && visible.length > 0;
+
+    // Follow outside changes of the selection (e.g. a form reset) while not editing.
+    useEffect(() => {
+      if (!open) setText(selectedLabel);
+    }, [selectedLabel]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    const optionId = (index: number) => `${id}-option-${index}`;
+
+    const close = () => {
+      setOpen(false);
+      setQuery('');
+      setActive(-1);
+      setText(selectedLabel);
+    };
+
+    const closeRef = useRef(close);
+    closeRef.current = close;
+    useEffect(() => {
+      const root = rootRef.current;
+      if (!open || !root) return;
+      return createDismiss(root, () => closeRef.current(), { escape: true, outsidePress: true });
+    }, [open]);
+
+    useEffect(() => {
+      if (active >= 0) listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
+    }, [active]);
+
+    const commit = (option: ComboboxOption) => {
+      if (option.disabled) return;
+      if (value === undefined) setInnerValue(option.value);
+      onValueChange?.(option.value);
+      setText(option.label);
+      setOpen(false);
+      setQuery('');
+      setActive(-1);
+    };
+
+    const onInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+      const next = event.target.value;
+      setText(next);
+      setQuery(next);
+      setOpen(true);
+      setActive(firstEnabled(filterOptions(options, next, filter)));
+      onInputChange?.(next);
+      if (next === '' && selectedValue !== null) {
+        if (value === undefined) setInnerValue(null);
+        onValueChange?.(null);
+      }
+    };
+
+    const openList = () => {
+      if (open) return;
+      setOpen(true);
+      const index = visible.findIndex((option) => option.value === selectedValue);
+      setActive(index);
+    };
+
+    const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+      if (disabled) return;
+      const intent = navIntent(event.key);
+      if (intent === 'next' || intent === 'prev') {
+        event.preventDefault();
+        if (!open) {
+          setOpen(true);
+          const index = visible.findIndex((option) => option.value === selectedValue);
+          setActive(index >= 0 ? index : moveActive(visible, -1, intent));
+        } else {
+          setActive(moveActive(visible, active, intent));
+        }
+      } else if (event.key === 'Enter' && expanded && active >= 0) {
+        event.preventDefault();
+        commit(visible[active]);
+      }
+    };
+
+    const onBlur = (event: React.FocusEvent<HTMLDivElement>) => {
+      if (open && !event.currentTarget.contains(event.relatedTarget as Node | null)) close();
+    };
+
+    const status = open ? (visible.length > 0 ? `${visible.length} result${visible.length === 1 ? '' : 's'} available` : emptyMessage) : '';
+
+    return (
+      <div
+        ref={(node) => {
+          rootRef.current = node;
+          if (typeof ref === 'function') ref(node);
+          else if (ref) ref.current = node;
+        }}
+        className={[styles.combobox, styles[`combobox--${size}`], className].filter(Boolean).join(' ')}
+        onBlur={onBlur}
+        {...props}
+      >
+        <div className={styles['combobox-field']}>
+          <input
+            ref={inputRef}
+            type="text"
+            role="combobox"
+            className={styles['combobox-input']}
+            autoComplete="off"
+            aria-autocomplete="list"
+            aria-expanded={expanded}
+            aria-controls={listboxId}
+            aria-activedescendant={expanded && active >= 0 ? optionId(active) : undefined}
+            aria-label={label}
+            placeholder={placeholder}
+            disabled={disabled}
+            value={text}
+            onChange={onInput}
+            onClick={openList}
+            onKeyDown={onKeyDown}
+          />
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles['combobox-toggle']}
+            aria-label={toggleLabel}
+            aria-expanded={expanded}
+            aria-controls={listboxId}
+            disabled={disabled}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              inputRef.current?.focus();
+              if (open) close();
+              else openList();
+            }}
+          >
+            <svg className={styles['combobox-chevron']} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        {name && <input type="hidden" name={name} value={selectedValue ?? ''} />}
+        <div className={styles['combobox-panel']} hidden={!open}>
+          <ul ref={listRef} id={listboxId} role="listbox" aria-label={label} className={styles['combobox-listbox']} hidden={visible.length === 0}>
+            {visible.map((option, index) => (
+              <li
+                key={option.value}
+                id={optionId(index)}
+                role="option"
+                className={styles['combobox-option']}
+                aria-selected={option.value === selectedValue}
+                aria-disabled={option.disabled || undefined}
+                data-active={index === active ? '' : undefined}
+                onMouseDown={(event) => event.preventDefault()}
+                onMouseMove={() => !option.disabled && setActive(index)}
+                onClick={() => commit(option)}
+              >
+                {option.label}
+              </li>
+            ))}
+          </ul>
+          {visible.length === 0 && (
+            <div className={styles['combobox-empty']} aria-hidden="true">
+              {emptyMessage}
+            </div>
+          )}
+        </div>
+        <div className={styles['combobox-status']} role="status" aria-live="polite">
+          {status}
+        </div>
+      </div>
+    );
+  },
+);
+
+Combobox.displayName = 'Combobox';

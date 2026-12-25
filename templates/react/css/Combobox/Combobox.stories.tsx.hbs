@@ -1,0 +1,54 @@
+{{> react/stories-header usesState=true usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    placeholder: { control: 'text' },
+    emptyMessage: { control: 'text' },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const FRUIT = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'apricot', label: 'Apricot' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'blueberry', label: 'Blueberry' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'grape', label: 'Grape', disabled: true },
+  { value: 'mango', label: 'Mango' },
+  { value: 'peach', label: 'Peach' },
+];
+
+const Controlled = (args: React.ComponentProps<typeof Combobox>) => {
+  const [value, setValue] = useState<string | null>(args.value ?? null);
+  return (
+    <div style=\{{ minHeight: 320 }}>
+      <Combobox {...args} value={value} onValueChange={setValue} />
+      <p style=\{{ marginTop: 12, fontSize: 14 }}>Value: {value ?? 'none'}</p>
+    </div>
+  );
+};
+
+export const Default: Story = {
+  args: { options: FRUIT, label: 'Fruit', placeholder: 'Search fruit…' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const WithValue: Story = {
+  args: { options: FRUIT, label: 'Fruit', value: 'banana' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const CustomFilter: Story = {
+  args: {
+    options: FRUIT,
+    label: 'Fruit (starts with)',
+    placeholder: 'Starts with…',
+    filter: (option: { label: string }, query: string) => option.label.toLowerCase().startsWith(query.trim().toLowerCase()),
+  },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { options: FRUIT, label: 'Fruit', disabled: true, value: 'cherry' },
+  render: (args) => <Controlled {...args} />,
+};

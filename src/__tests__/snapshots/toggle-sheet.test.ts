@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -155,5 +155,20 @@ describe('DatePicker specifics', () => {
     const ng = await render(ComponentName.DatePicker, Framework.Angular, StyleSystem.CSS);
     expect(ng['datepicker.component.html']).toContain('aria-haspopup="dialog"');
     expect(ng['datepicker.component.ts']).toContain("'../Calendar/calendar.component'");
+  });
+});
+
+describe('Combobox specifics', () => {
+  it('is an aria-autocomplete combobox using the shared helpers in every framework', async () => {
+    const react = await render(ComponentName.Combobox, Framework.React, StyleSystem.CSS);
+    expect(react['Combobox.tsx']).toContain('role="combobox"');
+    expect(react['Combobox.tsx']).toContain('aria-activedescendant');
+    expect(react['Combobox.tsx']).toContain("from './utils/combobox'");
+    const vue = await render(ComponentName.Combobox, Framework.Vue, StyleSystem.CSS);
+    expect(vue['Combobox.vue']).toContain('role="combobox"');
+    expect(vue['Combobox.vue']).toContain(":aria-activedescendant");
+    const ng = await render(ComponentName.Combobox, Framework.Angular, StyleSystem.CSS);
+    expect(ng['combobox.component.html']).toContain('role="combobox"');
+    expect(ng['combobox.component.html']).toContain('aria-activedescendant');
   });
 });

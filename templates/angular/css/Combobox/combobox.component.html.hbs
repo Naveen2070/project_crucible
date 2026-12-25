@@ -1,0 +1,63 @@
+<div [class]="'combobox combobox--' + size()" (focusout)="onFocusOut($event)">
+  <div class="combobox-field">
+    <input
+      #field
+      type="text"
+      role="combobox"
+      class="combobox-input"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="listboxId"
+      [attr.aria-activedescendant]="activeId()"
+      [attr.aria-label]="label()"
+      [attr.placeholder]="placeholder()"
+      [disabled]="disabled()"
+      [value]="text()"
+      (input)="onInput($event)"
+      (click)="openList()"
+      (keydown)="onKeydown($event)"
+    />
+    <button
+      type="button"
+      tabindex="-1"
+      class="combobox-toggle"
+      [attr.aria-label]="toggleLabel()"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-controls]="listboxId"
+      [disabled]="disabled()"
+      (mousedown)="$event.preventDefault()"
+      (click)="toggle()"
+    >
+      <svg class="combobox-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
+    </button>
+  </div>
+  @if (name()) {
+    <input type="hidden" [attr.name]="name()" [value]="value() ?? ''" />
+  }
+  <div class="combobox-panel" [hidden]="!open()">
+    <ul #list [id]="listboxId" role="listbox" [attr.aria-label]="label()" class="combobox-listbox" [hidden]="visible().length === 0">
+      @for (option of visible(); track option.value; let i = $index) {
+        <li
+          [id]="optionId(i)"
+          role="option"
+          class="combobox-option"
+          [attr.aria-selected]="option.value === value()"
+          [attr.aria-disabled]="option.disabled ? true : null"
+          [attr.data-active]="i === active() ? '' : null"
+          (mousedown)="$event.preventDefault()"
+          (mousemove)="hover(i, option)"
+          (click)="commit(option)"
+        >
+          \{{ option.label }}
+        </li>
+      }
+    </ul>
+    @if (visible().length === 0) {
+      <div class="combobox-empty" aria-hidden="true">\{{ emptyMessage() }}</div>
+    }
+  </div>
+  <div class="combobox-status" role="status" aria-live="polite">\{{ status() }}</div>
+</div>

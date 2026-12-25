@@ -1,0 +1,66 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { ComboboxComponent } from './combobox.component';
+
+const FRUIT = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'apricot', label: 'Apricot' },
+  { value: 'banana', label: 'Banana' },
+  { value: 'blueberry', label: 'Blueberry' },
+  { value: 'cherry', label: 'Cherry' },
+  { value: 'grape', label: 'Grape', disabled: true },
+  { value: 'mango', label: 'Mango' },
+  { value: 'peach', label: 'Peach' },
+];
+
+const meta: Meta<ComboboxComponent> = {
+  title: 'Crucible/Combobox',
+  component: ComboboxComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: {
+    options: FRUIT,
+    value: null,
+    filter: null,
+    size: 'md',
+    disabled: false,
+    placeholder: 'Search fruit…',
+    emptyMessage: 'No results',
+    name: null,
+    label: 'Fruit',
+    toggleLabel: 'Show options',
+  },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    placeholder: { control: 'text' },
+    emptyMessage: { control: 'text' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<ComboboxComponent>;
+
+const template = `<div style="min-height: 320px"><app-combobox [options]="options" [(value)]="value" [filter]="filter" [size]="size" [disabled]="disabled" [placeholder]="placeholder" [emptyMessage]="emptyMessage" [name]="name" [label]="label" [toggleLabel]="toggleLabel"></app-combobox><p style="margin-top: 12px; font-size: 14px">Value: \{{ value ?? 'none' }}</p></div>`;
+
+export const Default: Story = {
+  render: (args) => ({ props: args, template }),
+};
+
+export const WithValue: Story = {
+  args: { value: 'banana' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const CustomFilter: Story = {
+  args: {
+    label: 'Fruit (starts with)',
+    placeholder: 'Starts with…',
+    filter: (option: { label: string }, query: string) => option.label.toLowerCase().startsWith(query.trim().toLowerCase()),
+  },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true, value: 'cherry' },
+  render: (args) => ({ props: args, template }),
+};
