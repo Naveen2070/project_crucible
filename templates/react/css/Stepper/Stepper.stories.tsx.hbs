@@ -1,0 +1,53 @@
+{{> react/stories-header usesState=true usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    orientation: { control: 'select', options: ['horizontal', 'vertical'] },
+    interactive: { control: 'boolean' },
+    freeNavigation: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const STEPS = [
+  { value: 'account', label: 'Account', description: 'Create your login' },
+  { value: 'profile', label: 'Profile', description: 'Tell us about you' },
+  { value: 'plan', label: 'Plan', description: 'Pick a plan' },
+  { value: 'done', label: 'Done' },
+];
+
+const Wizard = (args: React.ComponentProps<typeof Stepper>) => {
+  const [current, setCurrent] = useState(args.current ?? 1);
+  return (
+    <div style=\{{ display: 'grid', gap: 24, maxWidth: 640 }}>
+      <Stepper {...args} current={current} onCurrentChange={setCurrent} />
+      <div style=\{{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={() => setCurrent((c) => Math.max(0, c - 1))}>Back</button>
+        <button type="button" onClick={() => setCurrent((c) => Math.min(STEPS.length, c + 1))}>Next</button>
+      </div>
+    </div>
+  );
+};
+
+export const Default: Story = {
+  args: { steps: STEPS },
+  render: (args) => <Wizard {...args} />,
+};
+
+export const Interactive: Story = {
+  args: { steps: STEPS, interactive: true },
+  render: (args) => <Wizard {...args} />,
+};
+
+export const FreeNavigation: Story = {
+  args: { steps: STEPS, interactive: true, freeNavigation: true },
+  render: (args) => <Wizard {...args} />,
+};
+
+export const Vertical: Story = {
+  args: { steps: STEPS, orientation: 'vertical', interactive: true },
+  render: (args) => <Wizard {...args} />,
+};
+
+export const Small: Story = {
+  args: { steps: STEPS.map(({ description, ...step }) => step), size: 'sm' },
+  render: (args) => <Wizard {...args} />,
+};

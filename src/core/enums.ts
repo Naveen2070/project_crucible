@@ -63,6 +63,7 @@ export const ComponentName = {
   Command: 'Command',
   ContextMenu: 'ContextMenu',
   HoverCard: 'HoverCard',
+  Stepper: 'Stepper',
 } as const;
 
 export type ComponentName = typeof ComponentName[keyof typeof ComponentName];

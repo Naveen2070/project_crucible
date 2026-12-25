@@ -1,0 +1,17 @@
+{
+  "id": "Stepper",
+  "name": "Stepper",
+  "description": "Multi-step progress indicator for wizards and checkouts, horizontal or vertical, optionally clickable",
+  "platforms": ["web"],
+  "frameworks": ["react", "vue", "angular"],
+  "styleSystems": ["css", "tailwind", "scss"],
+  "variants": [],
+  "sizes": ["sm", "md", "lg"],
+  "states": ["complete", "current", "upcoming", "disabled"],
+  "props": ["steps", "current", "orientation", "interactive", "freeNavigation", "label", "completedLabel"],
+  "prefix": "stepper",
+  "utils": ["stepper"],
+  "a11y": { "keyboardNav": true },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

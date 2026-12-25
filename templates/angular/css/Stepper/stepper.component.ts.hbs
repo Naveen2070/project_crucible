@@ -1,0 +1,49 @@
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+@Component({
+  selector: 'app-stepper',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './stepper.component.html',
+  styleUrls: ['./stepper.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class StepperComponent {
+  readonly steps = input<StepItem[]>([]);
+  /** Index of the current step (use with [(current)]) */
+  readonly current = model(0);
+  readonly orientation = input<StepperOrientation>('horizontal');
+  readonly size = input<StepperSize>('md');
+  /** Render steps as buttons so completed steps can be revisited */
+  readonly interactive = input(false);
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  readonly freeNavigation = input(false);
+  /** Accessible name for the list */
+  readonly label = input('Progress');
+  /** Read out after a completed step's label */
+  readonly completedLabel = input('completed');
+
+  private readonly active = computed(() => clampStep(this.current(), this.steps().length));
+
+  readonly rows = computed(() => {
+    const active = this.active();
+    return this.steps().map((step, index) => {
+      const status = getStepStatus(index, active);
+      const navigable = canNavigate(this.steps(), index, active, { freeNavigation: this.freeNavigation() });
+      // Steps you can't go to yet are plain text, not dead buttons; only an explicitly disabled step is a disabled button.
+      const asButton = this.interactive() && status !== 'current' && (navigable || !!step.disabled);
+      return { step, index, status, navigable, asButton };
+    });
+  });
+
+  go(index: number) {
+    if (!canNavigate(this.steps(), index, this.active(), { freeNavigation: this.freeNavigation() })) return;
+    if (index !== this.active()) this.current.set(index);
+  }
+}

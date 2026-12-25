@@ -79,6 +79,7 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'Command', sig: 'aria-activedescendant' },
   { name: 'ContextMenu', sig: 'role="menuitem"' },
   { name: 'HoverCard', sig: 'data-side' },
+  { name: 'Stepper', sig: 'aria-current' },
 ];
 
 function runCLI(args: string): string {

@@ -40,7 +40,8 @@
     "components/combobox.json",
     "components/command.json",
     "components/contextmenu.json",
-    "components/hovercard.json"
+    "components/hovercard.json",
+    "components/stepper.json"
   ],
   "frameworks": [
     "frameworks/react.json",

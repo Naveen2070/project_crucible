@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+
+const SIZE_CLASSES: Record<StepperSize, string> = {
+  sm: '[--ind:1.75rem] text-[0.8125rem]',
+  md: '[--ind:2.25rem] text-sm',
+  lg: '[--ind:2.75rem] text-base',
+};
+const STEP: Record<StepperOrientation, string> = {
+  horizontal:
+    "group relative flex items-center flex-1 last:flex-none after:content-[''] after:flex-1 after:min-w-6 after:h-0.5 after:mx-3 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+  vertical:
+    "group relative flex pb-6 last:pb-0 after:content-[''] after:absolute after:top-[var(--ind)] after:bottom-0 after:left-[calc(var(--ind)/2-1px)] after:w-0.5 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+};
+const TRIGGER =
+  'inline-flex items-center gap-3 m-0 p-0 border-0 rounded-[var(--radius-md)] bg-transparent text-inherit text-start font-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+const BUTTON = ' cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed';
+const INDICATOR =
+  'inline-flex flex-none items-center justify-center box-border w-[var(--ind)] h-[var(--ind)] rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-muted)] font-semibold leading-none data-[status=current]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=current]:text-[var(--color-text)] data-[status=complete]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:text-white';
+
+interface Props {
+  steps: StepItem[];
+  orientation?: StepperOrientation;
+  size?: StepperSize;
+  /** Render steps as buttons so completed steps can be revisited */
+  interactive?: boolean;
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  freeNavigation?: boolean;
+  /** Accessible name for the list */
+  label?: string;
+  /** Read out after a completed step's label */
+  completedLabel?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  orientation: 'horizontal',
+  size: 'md',
+  interactive: false,
+  freeNavigation: false,
+  label: 'Progress',
+  completedLabel: 'completed',
+});
+
+/** Index of the current step (use with v-model:current) */
+const current = defineModel<number>('current', { default: 0 });
+
+const active = computed(() => clampStep(current.value, props.steps.length));
+
+const rows = computed(() =>
+  props.steps.map((step, index) => {
+    const status = getStepStatus(index, active.value);
+    const navigable = canNavigate(props.steps, index, active.value, { freeNavigation: props.freeNavigation });
+    // Steps you can't go to yet are plain text, not dead buttons; only an explicitly disabled step is a disabled button.
+    const asButton = props.interactive && status !== 'current' && (navigable || !!step.disabled);
+    return { step, index, status, navigable, asButton };
+  }),
+);
+
+const go = (index: number) => {
+  if (!canNavigate(props.steps, index, active.value, { freeNavigation: props.freeNavigation })) return;
+  if (index !== active.value) current.value = index;
+};
+</script>
+
+<template>
+  <ol :aria-label="label" :class="['flex m-0 p-0 list-none text-[var(--color-text)]', orientation === 'vertical' ? 'flex-col' : 'flex-row items-center', SIZE_CLASSES[size]]">
+    <li v-for="row in rows" :key="row.step.value" :class="STEP[orientation]" :data-status="row.status">
+      <component
+        :is="row.asButton ? 'button' : 'div'"
+        :class="TRIGGER + (row.asButton ? BUTTON : '')"
+        :type="row.asButton ? 'button' : undefined"
+        :disabled="row.asButton ? !row.navigable : undefined"
+        :aria-current="row.status === 'current' ? 'step' : undefined"
+        @click="row.asButton && go(row.index)"
+      >
+        <span :class="INDICATOR" :data-status="row.status" aria-hidden="true">
+          <svg v-if="row.status === 'complete'" class="w-[55%] h-[55%]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+          <template v-else>\{{ row.index + 1 }}</template>
+        </span>
+        <span class="flex flex-col gap-0.5">
+          <span class="font-medium group-data-[status=current]:font-semibold group-data-[status=upcoming]:text-[var(--color-text-muted)]">\{{ row.step.label }}</span>
+          <span v-if="row.step.description" class="text-[0.875em] text-[var(--color-text-muted)]">\{{ row.step.description }}</span>
+        </span>
+        <span v-if="row.status === 'complete'" class="sr-only">, \{{ completedLabel }}</span>
+      </component>
+    </li>
+  </ol>
+</template>

@@ -1,0 +1,124 @@
+.stepper {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  color: var(--stepper-color, {{tokens.componentTokens.stepper.color}});
+  --stepper-indicator: {{tokens.componentTokens.stepper.indicatorMd}};
+}
+
+.stepper--sm { --stepper-indicator: {{tokens.componentTokens.stepper.indicatorSm}}; font-size: 0.8125rem; }
+.stepper--md { font-size: 0.875rem; }
+.stepper--lg { --stepper-indicator: {{tokens.componentTokens.stepper.indicatorLg}}; font-size: 1rem; }
+
+.stepper--horizontal { flex-direction: row; align-items: center; }
+.stepper--vertical { flex-direction: column; }
+
+.stepper-step { position: relative; display: flex; }
+
+.stepper--horizontal .stepper-step { align-items: center; flex: 1 1 auto; }
+.stepper--horizontal .stepper-step:last-child { flex: none; }
+.stepper--horizontal .stepper-step:not(:last-child)::after {
+  content: '';
+  flex: 1;
+  min-width: calc(var(--spacing-unit) * 6);
+  height: {{tokens.componentTokens.stepper.connectorThickness}};
+  margin: 0 var(--stepper-connector-spacing, {{tokens.componentTokens.stepper.connectorSpacing}});
+  background: var(--stepper-idle-border, {{tokens.componentTokens.stepper.idleBorder}});
+}
+
+.stepper--vertical .stepper-step { padding-bottom: calc(var(--spacing-unit) * 6); }
+.stepper--vertical .stepper-step:last-child { padding-bottom: 0; }
+.stepper--vertical .stepper-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: var(--stepper-indicator);
+  bottom: 0;
+  left: calc(var(--stepper-indicator) / 2 - 1px);
+  width: {{tokens.componentTokens.stepper.connectorThickness}};
+  background: var(--stepper-idle-border, {{tokens.componentTokens.stepper.idleBorder}});
+}
+
+.stepper--horizontal .stepper-step[data-status='complete']:not(:last-child)::after,
+.stepper--vertical .stepper-step[data-status='complete']:not(:last-child)::after {
+  background: var(--stepper-active-bg, {{tokens.componentTokens.stepper.activeBg}});
+}
+
+.stepper-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--stepper-gap, {{tokens.componentTokens.stepper.gap}});
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.stepper--vertical .stepper-trigger { align-items: flex-start; }
+
+button.stepper-trigger { cursor: pointer; }
+button.stepper-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+{{#if features.hover}}
+button.stepper-trigger:hover:not(:disabled) .stepper-indicator:not([data-status='complete']):not([data-status='current']) {
+  background: var(--stepper-hover-bg, {{tokens.componentTokens.stepper.hoverBg}});
+}
+{{/if}}
+
+{{#if a11y.focusRing}}
+.stepper-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+}
+{{/if}}
+
+.stepper-indicator {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--stepper-indicator);
+  height: var(--stepper-indicator);
+  border: 2px solid var(--stepper-idle-border, {{tokens.componentTokens.stepper.idleBorder}});
+  border-radius: 50%;
+  color: var(--stepper-muted, {{tokens.componentTokens.stepper.mutedColor}});
+  font-weight: 600;
+  line-height: 1;
+}
+
+.stepper-indicator[data-status='current'] {
+  border-color: var(--stepper-current-border, {{tokens.componentTokens.stepper.currentBorder}});
+  color: var(--stepper-color, {{tokens.componentTokens.stepper.color}});
+}
+
+.stepper-indicator[data-status='complete'] {
+  border-color: var(--stepper-active-bg, {{tokens.componentTokens.stepper.activeBg}});
+  background: var(--stepper-active-bg, {{tokens.componentTokens.stepper.activeBg}});
+  color: var(--stepper-active-color, {{tokens.componentTokens.stepper.activeColor}});
+}
+
+.stepper-check { width: 55%; height: 55%; }
+
+.stepper-text { display: flex; flex-direction: column; gap: 2px; }
+.stepper-label { font-weight: 500; }
+.stepper-step[data-status='current'] .stepper-label { font-weight: 600; }
+.stepper-step[data-status='upcoming'] .stepper-label { color: var(--stepper-muted, {{tokens.componentTokens.stepper.mutedColor}}); }
+.stepper-description { color: var(--stepper-muted, {{tokens.componentTokens.stepper.mutedColor}}); font-size: 0.875em; }
+
+.stepper-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

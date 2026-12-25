@@ -1,0 +1,36 @@
+<ol [attr.aria-label]="label()" [class]="'stepper stepper--' + orientation() + ' stepper--' + size()">
+  @for (row of rows(); track row.step.value) {
+    <li class="stepper-step" [attr.data-status]="row.status">
+      @if (row.asButton) {
+        <button type="button" class="stepper-trigger" [disabled]="!row.navigable" (click)="go(row.index)">
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: row }" />
+        </button>
+      } @else {
+        <div class="stepper-trigger" [attr.aria-current]="row.status === 'current' ? 'step' : null">
+          <ng-container *ngTemplateOutlet="body; context: { $implicit: row }" />
+        </div>
+      }
+    </li>
+  }
+</ol>
+
+<ng-template #body let-row>
+  <span class="stepper-indicator" [attr.data-status]="row.status" aria-hidden="true">
+    @if (row.status === 'complete') {
+      <svg class="stepper-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 12 5 5 9-10" />
+      </svg>
+    } @else {
+      \{{ row.index + 1 }}
+    }
+  </span>
+  <span class="stepper-text">
+    <span class="stepper-label">\{{ row.step.label }}</span>
+    @if (row.step.description) {
+      <span class="stepper-description">\{{ row.step.description }}</span>
+    }
+  </span>
+  @if (row.status === 'complete') {
+    <span class="stepper-sr">, \{{ completedLabel() }}</span>
+  }
+</ng-template>

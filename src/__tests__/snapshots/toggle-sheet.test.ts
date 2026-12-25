@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command, ComponentName.ContextMenu, ComponentName.HoverCard])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker, ComponentName.Combobox, ComponentName.Command, ComponentName.ContextMenu, ComponentName.HoverCard, ComponentName.Stepper])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -215,5 +215,20 @@ describe('HoverCard specifics', () => {
     const ng = await render(ComponentName.HoverCard, Framework.Angular, StyleSystem.CSS);
     expect(ng['hovercard.component.html']).toContain('(focusin)');
     expect(ng['hovercard.component.html']).toContain('select="[slot=content]"');
+  });
+});
+
+describe('Stepper specifics', () => {
+  it('is a labelled ordered list that marks the current step in every framework', async () => {
+    const react = await render(ComponentName.Stepper, Framework.React, StyleSystem.CSS);
+    expect(react['Stepper.tsx']).toContain('<ol');
+    expect(react['Stepper.tsx']).toContain("aria-current={status === 'current' ? 'step' : undefined}");
+    expect(react['Stepper.tsx']).toContain("from './utils/stepper'");
+    const vue = await render(ComponentName.Stepper, Framework.Vue, StyleSystem.CSS);
+    expect(vue['Stepper.vue']).toContain('<ol');
+    expect(vue['Stepper.vue']).toContain(':aria-current');
+    const ng = await render(ComponentName.Stepper, Framework.Angular, StyleSystem.CSS);
+    expect(ng['stepper.component.html']).toContain('<ol');
+    expect(ng['stepper.component.html']).toContain('aria-current');
   });
 });

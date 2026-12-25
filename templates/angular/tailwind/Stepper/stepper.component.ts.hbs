@@ -1,0 +1,74 @@
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+
+const SIZE_CLASSES: Record<StepperSize, string> = {
+  sm: '[--ind:1.75rem] text-[0.8125rem]',
+  md: '[--ind:2.25rem] text-sm',
+  lg: '[--ind:2.75rem] text-base',
+};
+const STEP: Record<StepperOrientation, string> = {
+  horizontal:
+    "group relative flex items-center flex-1 last:flex-none after:content-[''] after:flex-1 after:min-w-6 after:h-0.5 after:mx-3 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+  vertical:
+    "group relative flex pb-6 last:pb-0 after:content-[''] after:absolute after:top-[var(--ind)] after:bottom-0 after:left-[calc(var(--ind)/2-1px)] after:w-0.5 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+};
+const TRIGGER =
+  'inline-flex items-center gap-3 m-0 p-0 border-0 rounded-[var(--radius-md)] bg-transparent text-inherit text-start font-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+const BUTTON = `${TRIGGER} cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`;
+const INDICATOR =
+  'inline-flex flex-none items-center justify-center box-border w-[var(--ind)] h-[var(--ind)] rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-muted)] font-semibold leading-none data-[status=current]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=current]:text-[var(--color-text)] data-[status=complete]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:text-white';
+
+@Component({
+  selector: 'app-stepper',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule],
+  templateUrl: './stepper.component.html',
+})
+export class StepperComponent {
+  readonly steps = input<StepItem[]>([]);
+  /** Index of the current step (use with [(current)]) */
+  readonly current = model(0);
+  readonly orientation = input<StepperOrientation>('horizontal');
+  readonly size = input<StepperSize>('md');
+  /** Render steps as buttons so completed steps can be revisited */
+  readonly interactive = input(false);
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  readonly freeNavigation = input(false);
+  /** Accessible name for the list */
+  readonly label = input('Progress');
+  /** Read out after a completed step's label */
+  readonly completedLabel = input('completed');
+
+  readonly listClasses = computed(
+    () => `flex m-0 p-0 list-none text-[var(--color-text)] ${this.orientation() === 'vertical' ? 'flex-col' : 'flex-row items-center'} ${SIZE_CLASSES[this.size()]}`,
+  );
+  readonly stepClasses = computed(() => STEP[this.orientation()]);
+  readonly triggerClasses = TRIGGER;
+  readonly buttonClasses = BUTTON;
+  readonly indicatorClasses = INDICATOR;
+
+  private readonly active = computed(() => clampStep(this.current(), this.steps().length));
+
+  readonly rows = computed(() => {
+    const active = this.active();
+    return this.steps().map((step, index) => {
+      const status = getStepStatus(index, active);
+      const navigable = canNavigate(this.steps(), index, active, { freeNavigation: this.freeNavigation() });
+      // Steps you can't go to yet are plain text, not dead buttons; only an explicitly disabled step is a disabled button.
+      const asButton = this.interactive() && status !== 'current' && (navigable || !!step.disabled);
+      return { step, index, status, navigable, asButton };
+    });
+  });
+
+  go(index: number) {
+    if (!canNavigate(this.steps(), index, this.active(), { freeNavigation: this.freeNavigation() })) return;
+    if (index !== this.active()) this.current.set(index);
+  }
+}

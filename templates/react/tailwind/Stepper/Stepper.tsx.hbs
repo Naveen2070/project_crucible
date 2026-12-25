@@ -1,0 +1,125 @@
+import React, { useState } from 'react';
+import { canNavigate, clampStep, getStepStatus, type StepItem } from './utils/stepper';
+
+export type { StepItem } from './utils/stepper';
+export type StepperSize = {{> shared/size-types}};
+export type StepperOrientation = 'horizontal' | 'vertical';
+
+export interface StepperProps extends Omit<React.OlHTMLAttributes<HTMLOListElement>, 'defaultValue'> {
+  steps: StepItem[];
+  /** Index of the current step (controlled). Leave undefined to let the stepper keep its own. */
+  current?: number;
+  defaultCurrent?: number;
+  /** Called when the user picks another step (only when `interactive`) */
+  onCurrentChange?: (index: number) => void;
+  orientation?: StepperOrientation;
+  size?: StepperSize;
+  /** Render steps as buttons so completed steps can be revisited */
+  interactive?: boolean;
+  /** With `interactive`: allow jumping to steps that are not completed yet */
+  freeNavigation?: boolean;
+  /** Accessible name for the list */
+  label?: string;
+  /** Read out after a completed step's label */
+  completedLabel?: string;
+}
+
+const SIZE_CLASSES: Record<StepperSize, string> = {
+  sm: '[--ind:1.75rem] text-[0.8125rem]',
+  md: '[--ind:2.25rem] text-sm',
+  lg: '[--ind:2.75rem] text-base',
+};
+const STEP: Record<StepperOrientation, string> = {
+  horizontal:
+    "group relative flex items-center flex-1 last:flex-none after:content-[''] after:flex-1 after:min-w-6 after:h-0.5 after:mx-3 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+  vertical:
+    "group relative flex pb-6 last:pb-0 after:content-[''] after:absolute after:top-[var(--ind)] after:bottom-0 after:left-[calc(var(--ind)/2-1px)] after:w-0.5 after:bg-[var(--color-border)] last:after:hidden data-[status=complete]:after:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)]",
+};
+const TRIGGER =
+  'inline-flex items-center gap-3 m-0 p-0 border-0 rounded-[var(--radius-md)] bg-transparent text-inherit text-start font-[inherit] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+const INDICATOR =
+  'inline-flex flex-none items-center justify-center box-border w-[var(--ind)] h-[var(--ind)] rounded-full border-2 border-[var(--color-border)] text-[var(--color-text-muted)] font-semibold leading-none data-[status=current]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=current]:text-[var(--color-text)] data-[status=complete]:border-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:bg-[color-mix(in_srgb,var(--color-primary)_85%,black)] data-[status=complete]:text-white';
+
+const Check = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m5 12 5 5 9-10" />
+  </svg>
+);
+
+export const Stepper = React.forwardRef<HTMLOListElement, StepperProps>(
+  (
+    {
+      steps,
+      current,
+      defaultCurrent = 0,
+      onCurrentChange,
+      orientation = 'horizontal',
+      size = 'md',
+      interactive = false,
+      freeNavigation = false,
+      label = 'Progress',
+      completedLabel = 'completed',
+      className,
+      ...props
+    },
+    ref,
+  ) => {
+    const [inner, setInner] = useState(defaultCurrent);
+    const active = clampStep(current !== undefined ? current : inner, steps.length);
+
+    const go = (index: number) => {
+      if (!canNavigate(steps, index, active, { freeNavigation })) return;
+      if (index === active) return;
+      if (current === undefined) setInner(index);
+      onCurrentChange?.(index);
+    };
+
+    return (
+      <ol
+        ref={ref}
+        aria-label={label}
+        className={['flex m-0 p-0 list-none text-[var(--color-text)]', orientation === 'vertical' ? 'flex-col' : 'flex-row items-center', SIZE_CLASSES[size], className].filter(Boolean).join(' ')}
+        {...props}
+      >
+        {steps.map((step, index) => {
+          const status = getStepStatus(index, active);
+          const content = (
+            <>
+              <span className={INDICATOR} data-status={status} aria-hidden="true">
+                {status === 'complete' ? <Check className="w-[55%] h-[55%]" /> : index + 1}
+              </span>
+              <span className="flex flex-col gap-0.5">
+                <span className="font-medium group-data-[status=current]:font-semibold group-data-[status=upcoming]:text-[var(--color-text-muted)]">{step.label}</span>
+                {step.description && <span className="text-[0.875em] text-[var(--color-text-muted)]">{step.description}</span>}
+              </span>
+              {status === 'complete' && <span className="sr-only">, {completedLabel}</span>}
+            </>
+          );
+          const navigable = canNavigate(steps, index, active, { freeNavigation });
+          // Steps you can't go to yet are plain text, not dead buttons; only an explicitly disabled step is a disabled button.
+          const asButton = interactive && status !== 'current' && (navigable || !!step.disabled);
+          return (
+            <li key={step.value} className={STEP[orientation]} data-status={status}>
+              {asButton ? (
+                <button
+                  type="button"
+                  className={`${TRIGGER} cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed`}
+                  disabled={!navigable}
+                  onClick={() => go(index)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div className={TRIGGER} aria-current={status === 'current' ? 'step' : undefined}>
+                  {content}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    );
+  },
+);
+
+Stepper.displayName = 'Stepper';

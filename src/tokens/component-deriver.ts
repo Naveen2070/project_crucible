@@ -142,6 +142,22 @@ export const COMPONENT_TOKEN_DEFAULTS: Record<string, Record<string, string>> = 
     // AA contrast on pressedBg: plain primary is below 4.5:1 on the secondary tint.
       pressedColor: 'color-mix(in srgb, var(--color-primary) 80%, var(--color-text))',
   },
+  stepper: {
+    indicatorSm: 'calc(var(--spacing-unit) * 7)',
+    indicatorMd: 'calc(var(--spacing-unit) * 9)',
+    indicatorLg: 'calc(var(--spacing-unit) * 11)',
+    gap: 'calc(var(--spacing-unit) * 3)',
+    connectorThickness: '2px',
+    connectorSpacing: 'calc(var(--spacing-unit) * 3)',
+    // Darkened primary: plain primary with white text is below 4.5:1.
+    activeBg: 'color-mix(in srgb, var(--color-primary) 85%, black)',
+    activeColor: 'var(--color-primary-foreground, #fff)',
+    currentBorder: 'color-mix(in srgb, var(--color-primary) 85%, black)',
+    idleBorder: 'var(--color-border)',
+    mutedColor: 'var(--color-text-muted)',
+    color: 'var(--color-text)',
+    hoverBg: 'var(--color-secondary)',
+  },
   hoverCard: {
     widthSm: '16rem',
     widthMd: '20rem',

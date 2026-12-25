@@ -58,6 +58,7 @@ const COMPONENTS = [
   'Command',
   'ContextMenu',
   'HoverCard',
+  'Stepper',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

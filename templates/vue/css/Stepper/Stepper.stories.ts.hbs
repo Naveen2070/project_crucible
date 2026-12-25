@@ -1,0 +1,67 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import Stepper from './Stepper.vue';
+
+const meta: Meta<typeof Stepper> = {
+  title: 'Crucible/{{name}}',
+  component: Stepper,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    orientation: { control: 'select', options: ['horizontal', 'vertical'] },
+    interactive: { control: 'boolean' },
+    freeNavigation: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof Stepper>;
+
+const STEPS = [
+  { value: 'account', label: 'Account', description: 'Create your login' },
+  { value: 'profile', label: 'Profile', description: 'Tell us about you' },
+  { value: 'plan', label: 'Plan', description: 'Pick a plan' },
+  { value: 'done', label: 'Done' },
+];
+
+const render = (args: Record<string, any>) => ({
+  components: { Stepper },
+  setup() {
+    const current = ref(1);
+    return { args, current, total: args.steps.length };
+  },
+  template: `
+    <div style="display: grid; gap: 24px; max-width: 640px">
+      <Stepper v-bind="args" v-model:current="current" />
+      <div style="display: flex; gap: 8px">
+        <button type="button" @click="current = Math.max(0, current - 1)">Back</button>
+        <button type="button" @click="current = Math.min(total, current + 1)">Next</button>
+      </div>
+    </div>
+  `,
+});
+
+export const Default: Story = {
+  args: { steps: STEPS },
+  render,
+};
+
+export const Interactive: Story = {
+  args: { steps: STEPS, interactive: true },
+  render,
+};
+
+export const FreeNavigation: Story = {
+  args: { steps: STEPS, interactive: true, freeNavigation: true },
+  render,
+};
+
+export const Vertical: Story = {
+  args: { steps: STEPS, orientation: 'vertical', interactive: true },
+  render,
+};
+
+export const Small: Story = {
+  args: { steps: STEPS.map(({ description, ...step }) => step), size: 'sm' },
+  render,
+};
