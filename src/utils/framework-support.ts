@@ -25,7 +25,7 @@ export const FRAMEWORK_SUPPORT: Record<string, FrameworkSupport> = {
   [Framework.React]: { pkg: 'react', label: 'React', min: '18.0.0', current: '19.0.0' },
   [Framework.Vue]: { pkg: 'vue', label: 'Vue', min: '3.4.0', current: '3.5.0' },
   [Framework.Angular]: { pkg: '@angular/core', label: 'Angular', min: '21.0.0', current: '22.0.0' },
-  [Framework.ReactNative]: { pkg: 'react-native', label: 'React Native', min: '0.87.0', current: '0.88.0' },
+  [Framework.ReactNative]: { pkg: 'react-native', label: 'React Native', min: '0.88.0', current: '0.89.0' },
 };
 
 export type SupportStatus = 'supported' | 'too-old' | 'unknown';

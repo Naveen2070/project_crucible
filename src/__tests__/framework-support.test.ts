@@ -22,9 +22,9 @@ describe('support window', () => {
     [Framework.Angular, '22.3.3', 'supported'],
     [Framework.Angular, '21.0.0', 'supported'],
     [Framework.Angular, '20.3.0', 'too-old'],
-    [Framework.ReactNative, '0.88.1', 'supported'],
-    [Framework.ReactNative, '0.87.2', 'supported'],
-    [Framework.ReactNative, '0.86.0', 'too-old'],
+    [Framework.ReactNative, '0.89.1', 'supported'],
+    [Framework.ReactNative, '0.88.2', 'supported'],
+    [Framework.ReactNative, '0.87.1', 'too-old'],
   ])('%s %s is %s', (fw, version, status) => {
     expect(checkFrameworkVersion(fw, version)?.status).toBe(status);
   });
@@ -36,7 +36,7 @@ describe('support window', () => {
 
   it('describes the range', () => {
     expect(checkFrameworkVersion(Framework.React, '19.0.0')?.range).toBe('18 – 19');
-    expect(checkFrameworkVersion(Framework.ReactNative, '0.88.0')?.range).toBe('0.87 – 0.88');
+    expect(checkFrameworkVersion(Framework.ReactNative, '0.89.0')?.range).toBe('0.88 – 0.89');
   });
 });
 
