@@ -251,6 +251,7 @@ your project, with **zero runtime dependency**. Switch frameworks/styles with `-
 | `Slider` | —                                                                       | sm, md, lg           | disabled                    | Styled native `input[type=range]` (keyboard + AT for free), snapped `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`), optional value readout |
 | `Calendar` | — | sm, md, lg | disabled | WAI-ARIA date grid for a single date: roving-tabindex day buttons, arrows / Home / End / PageUp / PageDown (Shift = year), `min` / `max` / `isDateDisabled`, `weekStartsOn`, `locale`; `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`) |
 | `DatePicker` | — | sm, md, lg | open, closed, disabled | Button that opens a `Calendar` popup: focus moves into the grid and back on pick or Escape, outside click closes, `name` submits `yyyy-mm-dd`, same `min` / `max` / `locale` options; adds `Calendar` automatically |
+| `Combobox` | — | sm, md, lg | open, closed, disabled | Editable select (WAI-ARIA combobox, list autocomplete): type to filter, arrows skip disabled options, Enter / click picks, Escape and blur revert; `options`, `value` + `onValueChange` (Vue `v-model`, Angular `[(value)]`), custom `filter`, `onInputChange` for async search, `name` for forms |
 
 ---
 

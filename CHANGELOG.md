@@ -16,7 +16,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `DatePicker` (React, Vue, Angular; CSS, SCSS and Tailwind): a trigger button that opens the
   `Calendar` in a popup (`role="dialog"`), with focus handoff, Escape / outside-click dismissal and a
   form `name`. Adding it also adds `Calendar`.
-- Shared helpers `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
+- `Combobox` (React, Vue, Angular; CSS, SCSS and Tailwind): an editable select following the WAI-ARIA
+  combobox pattern. Type to filter (or pass your own `filter`), arrow keys skip disabled options,
+  results are announced through a live region, and `onInputChange` supports async search.
+- Shared helpers `combobox`, `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
   orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
 
 ## [1.3.0] - 2026-12-24
