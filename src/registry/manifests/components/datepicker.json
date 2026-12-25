@@ -1,0 +1,18 @@
+{
+  "id": "DatePicker",
+  "name": "DatePicker",
+  "description": "Button-triggered popup that picks a single date with the Calendar",
+  "platforms": ["web"],
+  "frameworks": ["react", "vue", "angular"],
+  "styleSystems": ["css", "tailwind", "scss"],
+  "variants": [],
+  "sizes": ["sm", "md", "lg"],
+  "states": ["open", "closed", "disabled"],
+  "props": ["value", "min", "max", "isDateDisabled", "weekStartsOn", "locale", "placeholder", "name", "label"],
+  "prefix": "datepicker",
+  "utils": ["dismiss"],
+  "dependencies": ["Calendar"],
+  "a11y": { "role": "dialog", "keyboardNav": true },
+  "tailwindDefaults": {},
+  "nativewindDefaults": {}
+}

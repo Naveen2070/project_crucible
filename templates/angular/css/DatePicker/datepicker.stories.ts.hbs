@@ -1,0 +1,63 @@
+import { Meta, StoryObj } from '@storybook/angular';
+import { DatePickerComponent } from './datepicker.component';
+
+const meta: Meta<DatePickerComponent> = {
+  title: 'Crucible/DatePicker',
+  component: DatePickerComponent,
+  tags: ['autodocs'],
+  // Signal and @Input bindings take `undefined` literally, so every bound input needs a value.
+  args: {
+    value: null,
+    min: null,
+    max: null,
+    isDateDisabled: null,
+    weekStartsOn: 0,
+    locale: undefined,
+    size: 'md',
+    disabled: false,
+    placeholder: 'Pick a date',
+    name: null,
+    label: 'Appointment date',
+  },
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    placeholder: { control: 'text' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<DatePickerComponent>;
+
+const template = `<div style="min-height: 420px"><app-datepicker [(value)]="value" [min]="min" [max]="max" [isDateDisabled]="isDateDisabled" [weekStartsOn]="weekStartsOn" [locale]="locale" [size]="size" [disabled]="disabled" [placeholder]="placeholder" [name]="name" [label]="label"></app-datepicker></div>`;
+
+export const Default: Story = {
+  render: (args) => ({ props: args, template }),
+};
+
+export const WithValue: Story = {
+  args: { value: new Date(2026, 11, 25) },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+    label: 'Weekday only',
+  },
+  render: (args) => ({ props: args, template }),
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, placeholder: 'Choisir une date', label: 'Date' },
+  render: (args) => ({ props: args, template }),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: (args) => ({ props: args, template }),
+};

@@ -1,0 +1,109 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CalendarComponent } from '../Calendar/calendar.component';
+import { createDismiss } from './utils/dismiss';
+
+export type DatePickerSize = {{> shared/size-types}};
+
+let nextId = 0;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+@Component({
+  selector: 'app-datepicker',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, CalendarComponent],
+  templateUrl: './datepicker.component.html',
+  styleUrls: ['./datepicker.component.{{#if (eq styleSystem "scss")}}scss{{else}}css{{/if}}'],
+})
+export class DatePickerComponent {
+  /** Selected date (use with [(value)]) */
+  readonly value = model<Date | null>(null);
+  readonly min = input<Date | null>(null);
+  readonly max = input<Date | null>(null);
+  /** Return true for dates that can't be picked */
+  readonly isDateDisabled = input<((date: Date) => boolean) | null>(null);
+  /** 0 = Sunday … 6 = Saturday */
+  readonly weekStartsOn = input<0 | 1 | 2 | 3 | 4 | 5 | 6>(0);
+  /** BCP 47 tag used for the displayed date and the calendar; defaults to the browser's */
+  readonly locale = input<string | undefined>(undefined);
+  readonly size = input<DatePickerSize>('md');
+  readonly disabled = input(false);
+  readonly placeholder = input('Pick a date');
+  /** Submits the date as yyyy-mm-dd with a form */
+  readonly name = input<string | null>(null);
+  /** Accessible name, announced with the chosen date */
+  readonly label = input<string | null>(null);
+
+  readonly open = signal(false);
+  readonly panelId = `datepicker-panel-${nextId++}`;
+
+  readonly text = computed(() => {
+    const value = this.value();
+    return value ? new Intl.DateTimeFormat(this.locale(), { dateStyle: 'medium' }).format(value) : null;
+  });
+  readonly iso = computed(() => {
+    const d = this.value();
+    return d ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : '';
+  });
+  readonly triggerLabel = computed(() => {
+    const label = this.label();
+    if (!label) return null;
+    const text = this.text();
+    return text ? `${label}, ${text}` : label;
+  });
+
+  private readonly root = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    let stop: (() => void) | null = null;
+    destroyRef.onDestroy(() => stop?.());
+
+    effect(() => {
+      const panel = this.panel()?.nativeElement;
+      stop?.();
+      stop = null;
+      if (!this.open() || !panel) return;
+      const root = this.root.nativeElement;
+      stop = createDismiss(
+        root,
+        () => {
+          // Escape from inside the popup hands focus back; an outside click keeps wherever it landed.
+          const hadFocus = root.contains(root.ownerDocument.activeElement);
+          this.open.set(false);
+          if (hadFocus) this.trigger()?.nativeElement.focus();
+        },
+        { escape: true, outsidePress: true },
+      );
+      // The calendar renders its days in its own change detection pass.
+      queueMicrotask(() => panel.querySelector<HTMLElement>('button[tabindex="0"]')?.focus());
+    });
+  }
+
+  toggle() {
+    this.open.update((o) => !o);
+  }
+
+  pick(date: Date | null) {
+    if (!date) return;
+    this.value.set(date);
+    this.open.set(false);
+    this.trigger()?.nativeElement.focus();
+  }
+}

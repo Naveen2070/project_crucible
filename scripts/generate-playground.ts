@@ -53,6 +53,7 @@ const COMPONENTS = [
   'Sheet',
   'Slider',
   'Calendar',
+  'DatePicker',
 ];
 const STORYBOOK_PORTS: Record<string, number> = {
   react: 6006,

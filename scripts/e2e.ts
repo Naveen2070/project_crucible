@@ -74,6 +74,7 @@ const COMPONENTS: Array<{ name: string; sig?: string }> = [
   { name: 'Sheet', sig: 'aria-modal' },
   { name: 'Slider', sig: 'type="range"' },
   { name: 'Calendar', sig: 'role="grid"' },
+  { name: 'DatePicker', sig: 'aria-haspopup' },
 ];
 
 function runCLI(args: string): string {

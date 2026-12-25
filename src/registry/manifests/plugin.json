@@ -35,7 +35,8 @@
     "components/toggle-group.json",
     "components/sheet.json",
     "components/slider.json",
-    "components/calendar.json"
+    "components/calendar.json",
+    "components/datepicker.json"
   ],
   "frameworks": [
     "frameworks/react.json",

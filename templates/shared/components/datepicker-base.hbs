@@ -1,0 +1,54 @@
+.datepicker {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-family, system-ui, -apple-system, sans-serif);
+  --datepicker-height: {{tokens.componentTokens.datePicker.heightMd}};
+}
+
+.datepicker--sm { --datepicker-height: {{tokens.componentTokens.datePicker.heightSm}}; font-size: 0.8125rem; }
+.datepicker--md { font-size: 0.875rem; }
+.datepicker--lg { --datepicker-height: {{tokens.componentTokens.datePicker.heightLg}}; font-size: 1rem; }
+
+.datepicker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--spacing-unit) * 3);
+  box-sizing: border-box;
+  min-width: 12rem;
+  height: var(--datepicker-height);
+  padding: 0 var(--datepicker-padding-x, {{tokens.componentTokens.datePicker.paddingX}});
+  border: 1px solid var(--datepicker-border, {{tokens.componentTokens.datePicker.border}});
+  border-radius: var(--datepicker-radius, {{tokens.componentTokens.datePicker.radius}});
+  background: var(--datepicker-bg, {{tokens.componentTokens.datePicker.background}});
+  color: var(--datepicker-color, {{tokens.componentTokens.datePicker.color}});
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.datepicker-trigger[data-placeholder] { color: var(--datepicker-placeholder, {{tokens.componentTokens.datePicker.placeholderColor}}); }
+.datepicker-icon { flex: none; width: 1.125em; height: 1.125em; }
+
+{{#if features.hover}}
+.datepicker-trigger:hover:not(:disabled) { border-color: var(--color-primary); }
+{{/if}}
+
+.datepicker-trigger:disabled { opacity: 0.45; cursor: not-allowed; }
+
+{{#if a11y.focusRing}}
+.datepicker-trigger:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px {{a11y.focusRingColor}};
+}
+{{/if}}
+
+.datepicker-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 50;
+  margin-top: var(--datepicker-offset, {{tokens.componentTokens.datePicker.panelOffset}});
+  border-radius: var(--radius-lg);
+  box-shadow: var(--datepicker-shadow, {{tokens.componentTokens.datePicker.panelShadow}});
+}

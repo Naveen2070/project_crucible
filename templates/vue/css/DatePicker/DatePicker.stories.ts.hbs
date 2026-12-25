@@ -1,0 +1,58 @@
+import { ref } from 'vue';
+import type { Meta, StoryObj } from '@storybook/vue3';
+import DatePicker from './DatePicker.vue';
+
+const meta: Meta<typeof DatePicker> = {
+  title: 'Crucible/{{name}}',
+  component: DatePicker,
+  tags: ['autodocs'],
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    placeholder: { control: 'text' },
+    disabled: { control: 'boolean' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof DatePicker>;
+
+const render = (initial: Date | null = null) => (args: Record<string, any>) => ({
+  components: { DatePicker },
+  setup() {
+    const value = ref<Date | null>(initial);
+    return { args, value };
+  },
+  template: `<div style="min-height: 420px"><DatePicker v-bind="args" v-model="value" /></div>`,
+});
+
+export const Default: Story = {
+  args: { label: 'Appointment date' },
+  render: render(),
+};
+
+export const WithValue: Story = {
+  args: { label: 'Appointment date' },
+  render: render(new Date(2026, 11, 25)),
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+    label: 'Weekday only',
+  },
+  render: render(),
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, placeholder: 'Choisir une date', label: 'Date' },
+  render: render(),
+};
+
+export const Disabled: Story = {
+  args: { disabled: true, label: 'Appointment date' },
+  render: render(),
+};

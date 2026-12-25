@@ -1,0 +1,44 @@
+{{> react/stories-header usesState=true usesReactTypes=true}}
+  argTypes: {
+    size: { control: 'select', options: {{> shared/size-options}} },
+    weekStartsOn: { control: { type: 'number', min: 0, max: 6 } },
+    locale: { control: 'text' },
+    placeholder: { control: 'text' },
+    disabled: { control: 'boolean' },
+  },
+{{> react/stories-footer}}
+
+const Controlled = (args: React.ComponentProps<typeof DatePicker>) => {
+  const [value, setValue] = useState<Date | null>(args.value ?? null);
+  return <DatePicker {...args} value={value} onValueChange={setValue} />;
+};
+
+export const Default: Story = {
+  args: { label: 'Appointment date' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const WithValue: Story = {
+  args: { value: new Date(2026, 11, 25), label: 'Appointment date' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Constrained: Story = {
+  args: {
+    min: new Date(new Date().getFullYear(), new Date().getMonth(), 5),
+    max: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 20),
+    isDateDisabled: (d: Date) => d.getDay() === 0 || d.getDay() === 6,
+    label: 'Weekday only',
+  },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const French: Story = {
+  args: { locale: 'fr-FR', weekStartsOn: 1, placeholder: 'Choisir une date', label: 'Date' },
+  render: (args) => <Controlled {...args} />,
+};
+
+export const Disabled: Story = {
+  args: { disabled: true, label: 'Appointment date' },
+  render: (args) => <Controlled {...args} />,
+};

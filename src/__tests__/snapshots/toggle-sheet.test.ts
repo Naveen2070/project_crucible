@@ -43,7 +43,7 @@ const render = async (name: string, framework: Framework, styleSystem: StyleSyst
 const STYLES = [StyleSystem.CSS, StyleSystem.SCSS, StyleSystem.Tailwind];
 const WEB = [Framework.React, Framework.Vue, Framework.Angular];
 
-describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar])(
+describe.each([ComponentName.ToggleGroup, ComponentName.Sheet, ComponentName.Slider, ComponentName.Calendar, ComponentName.DatePicker])(
   '%s templates',
   (name) => {
     it('renders every framework × style without leftover handlebars or empty files', async () => {
@@ -140,5 +140,20 @@ describe('Calendar specifics', () => {
     const ng = await render(ComponentName.Calendar, Framework.Angular, StyleSystem.CSS);
     expect(ng['calendar.component.html']).toContain('role="grid"');
     expect(ng['calendar.component.html']).toContain('aria-live="polite"');
+  });
+});
+
+describe('DatePicker specifics', () => {
+  it('is a popup trigger that wraps the Calendar in every framework', async () => {
+    const react = await render(ComponentName.DatePicker, Framework.React, StyleSystem.CSS);
+    expect(react['DatePicker.tsx']).toContain('aria-haspopup="dialog"');
+    expect(react['DatePicker.tsx']).toContain("from '../Calendar/Calendar'");
+    expect(react['DatePicker.tsx']).toContain("from './utils/dismiss'");
+    const vue = await render(ComponentName.DatePicker, Framework.Vue, StyleSystem.CSS);
+    expect(vue['DatePicker.vue']).toContain('aria-haspopup="dialog"');
+    expect(vue['DatePicker.vue']).toContain("'../Calendar/Calendar.vue'");
+    const ng = await render(ComponentName.DatePicker, Framework.Angular, StyleSystem.CSS);
+    expect(ng['datepicker.component.html']).toContain('aria-haspopup="dialog"');
+    expect(ng['datepicker.component.ts']).toContain("'../Calendar/calendar.component'");
   });
 });

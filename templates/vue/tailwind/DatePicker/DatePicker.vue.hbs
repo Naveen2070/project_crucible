@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, watch{{#if vueUseId}}, useId{{else}}, getCurrentInstance{{/if}} } from 'vue';
+import Calendar from '../Calendar/Calendar.vue';
+import { createDismiss } from './utils/dismiss';
+
+export type DatePickerSize = {{> shared/size-types}};
+
+
+const SIZE_CLASSES: Record<DatePickerSize, string> = {
+  sm: '[--h:2rem] text-[0.8125rem]',
+  md: '[--h:2.5rem] text-sm',
+  lg: '[--h:3rem] text-base',
+};
+const TRIGGER =
+  'inline-flex items-center justify-between gap-3 box-border min-w-48 h-[var(--h)] px-3 border border-[var(--color-border)] rounded-[var(--radius-md)] bg-[var(--color-surface)] text-[var(--color-text)] cursor-pointer transition-colors hover:border-[var(--color-primary)] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:border-[var(--color-border)] data-[placeholder]:text-[var(--color-text-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] focus-visible:ring-offset-2';
+
+interface Props {
+  min?: Date;
+  max?: Date;
+  /** Return true for dates that can't be picked */
+  isDateDisabled?: (date: Date) => boolean;
+  /** 0 = Sunday … 6 = Saturday */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  /** BCP 47 tag used for the displayed date and the calendar; defaults to the browser's */
+  locale?: string;
+  size?: DatePickerSize;
+  disabled?: boolean;
+  placeholder?: string;
+  /** Submits the date as yyyy-mm-dd with a form */
+  name?: string;
+  /** Accessible name, announced with the chosen date */
+  label?: string;
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  min: undefined,
+  max: undefined,
+  isDateDisabled: undefined,
+  weekStartsOn: undefined,
+  locale: undefined,
+  size: 'md',
+  disabled: false,
+  placeholder: 'Pick a date',
+  name: undefined,
+  label: undefined,
+});
+
+/** Selected date (use with v-model) */
+const model = defineModel<Date | null>({ default: null });
+
+const panelId = {{#if vueUseId}}`datepicker-panel-${useId()}`{{else}}`datepicker-panel-${getCurrentInstance()?.uid ?? 0}`{{/if}};
+const rootRef = ref<HTMLElement | null>(null);
+const triggerRef = ref<HTMLButtonElement | null>(null);
+const panelRef = ref<HTMLElement | null>(null);
+const open = ref(false);
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const text = computed(() =>
+  model.value ? new Intl.DateTimeFormat(props.locale, { dateStyle: 'medium' }).format(model.value) : null,
+);
+const iso = computed(() =>
+  model.value ? `${model.value.getFullYear()}-${pad(model.value.getMonth() + 1)}-${pad(model.value.getDate())}` : '',
+);
+const triggerLabel = computed(() => (props.label ? `${props.label}${text.value ? `, ${text.value}` : ''}` : undefined));
+
+let stopDismiss: (() => void) | null = null;
+const release = () => {
+  stopDismiss?.();
+  stopDismiss = null;
+};
+
+watch(open, async (isOpen) => {
+  release();
+  if (!isOpen) return;
+  await nextTick();
+  const root = rootRef.value;
+  if (!root) return;
+  stopDismiss = createDismiss(
+    root,
+    () => {
+      // Escape from inside the popup hands focus back; an outside click keeps wherever it landed.
+      const hadFocus = root.contains(root.ownerDocument.activeElement);
+      open.value = false;
+      if (hadFocus) triggerRef.value?.focus();
+    },
+    { escape: true, outsidePress: true },
+  );
+  panelRef.value?.querySelector<HTMLElement>('button[tabindex="0"]')?.focus();
+});
+
+onBeforeUnmount(release);
+
+const pick = (date: Date | null) => {
+  if (!date) return;
+  model.value = date;
+  open.value = false;
+  triggerRef.value?.focus();
+};
+</script>
+
+<template>
+  <div ref="rootRef" :class="['relative inline-block', SIZE_CLASSES[size]]">
+    <button
+      ref="triggerRef"
+      type="button"
+      :class="TRIGGER"
+      :data-placeholder="text ? undefined : ''"
+      aria-haspopup="dialog"
+      :aria-expanded="open"
+      :aria-controls="open ? panelId : undefined"
+      :aria-label="triggerLabel"
+      :disabled="disabled"
+      @click="open = !open"
+    >
+      <span>\{{ text ?? placeholder }}</span>
+      <svg class="flex-none w-[1.125em] h-[1.125em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4M8 2v4M3 10h18" />
+      </svg>
+    </button>
+    <input v-if="name" type="hidden" :name="name" :value="iso" />
+    <div v-if="open" ref="panelRef" :id="panelId" role="dialog" :aria-label="label ?? 'Choose date'" class="absolute top-full left-0 z-50 mt-1 rounded-[var(--radius-lg)] shadow-[0_8px_24px_rgba(0,0,0,0.12)]">
+      <Calendar
+        :model-value="model"
+        :min="min"
+        :max="max"
+        :is-date-disabled="isDateDisabled"
+        :week-starts-on="weekStartsOn"
+        :locale="locale"
+        :size="size"
+        @update:model-value="pick"
+      />
+    </div>
+  </div>
+</template>

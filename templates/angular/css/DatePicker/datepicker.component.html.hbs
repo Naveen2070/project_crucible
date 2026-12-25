@@ -1,0 +1,37 @@
+<div [class]="'datepicker datepicker--' + size()">
+  <button
+    #trigger
+    type="button"
+    class="datepicker-trigger"
+    [attr.data-placeholder]="text() ? null : ''"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="open() ? panelId : null"
+    [attr.aria-label]="triggerLabel()"
+    [disabled]="disabled()"
+    (click)="toggle()"
+  >
+    <span>\{{ text() ?? placeholder() }}</span>
+    <svg class="datepicker-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  </button>
+  @if (name()) {
+    <input type="hidden" [attr.name]="name()" [value]="iso()" />
+  }
+  @if (open()) {
+    <div #panel [id]="panelId" role="dialog" [attr.aria-label]="label() ?? 'Choose date'" class="datepicker-panel">
+      <app-calendar
+        [value]="value()"
+        (valueChange)="pick($event)"
+        [min]="min()"
+        [max]="max()"
+        [isDateDisabled]="isDateDisabled()"
+        [weekStartsOn]="weekStartsOn()"
+        [locale]="locale()"
+        [size]="size()"
+      />
+    </div>
+  }
+</div>
