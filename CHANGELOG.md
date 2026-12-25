@@ -13,6 +13,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   WAI-ARIA date grid pattern. Roving tabindex, arrow / Home / End / PageUp / PageDown keys
   (Shift for year), disabled dates via `min`, `max` and `isDateDisabled`, `weekStartsOn`, `locale`,
   controlled or uncontrolled value and month.
+- `DatePicker` (React, Vue, Angular; CSS, SCSS and Tailwind): a trigger button that opens the
+  `Calendar` in a popup (`role="dialog"`), with focus handoff, Escape / outside-click dismissal and a
+  form `name`. Adding it also adds `Calendar`.
 - Shared helpers `calendar`, `typeahead` and `nav-keys` (date maths, type-ahead matching and
   orientation/RTL-aware navigation keys) for upcoming components such as `DatePicker` and `Combobox`.
 
